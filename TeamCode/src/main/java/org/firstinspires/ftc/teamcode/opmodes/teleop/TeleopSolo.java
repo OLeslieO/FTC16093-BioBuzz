@@ -33,6 +33,7 @@ import org.firstinspires.ftc.teamcode.util.FieldConstants;
  *   <li>自瞄一直开着；shooter 一直在 ACCELERATE 档，按自瞄算出的距离查表定转速</li>
  *   <li>dpad 左：切换瞄准点；Y：边走边射开关；A：flower 收起 / 伸出切换（默认收起）</li>
  *   <li>back：位姿重置为 START 位姿</li>
+ *   <li>触摸板：位姿重置为 RESET 位姿 (8.78, 8.46, 0°)</li>
  * </ul>
  * 云台锁定 + shooter 到速时手柄震一下。
  */
@@ -44,6 +45,11 @@ public class TeleopSolo extends CommandOpModeEx {
     public static double START_X = 55.6;
     public static double START_Y = 6.7;
     public static double START_HEADING_DEG = 90.0;
+
+    /** 按触摸板时重置到这个位姿（红方坐标，蓝方自动镜像）。 */
+    public static double RESET_X = 8.78;
+    public static double RESET_Y = 57.01;
+    public static double RESET_HEADING_DEG = 0.0;
 
     public static double SLOW_SCALE = 0.35;
     public static double TRIGGER_THRESHOLD = 0.5;
@@ -65,7 +71,7 @@ public class TeleopSolo extends CommandOpModeEx {
 
     private boolean poseRestored = false;
 
-    private boolean lastDpadLeft, lastY, lastA, lastBack;
+    private boolean lastDpadLeft, lastY, lastA, lastBack, lastTouchpad;
     private boolean lastReady = false;
     private double lastTime;
     /** gate 这一次打开的时刻（getRuntime），没开时为 NaN。 */
@@ -161,6 +167,10 @@ public class TeleopSolo extends CommandOpModeEx {
         if (gamepad1.back && !lastBack) {
             drive.setPose(startPose());
         }
+        if (gamepad1.touchpad && !lastTouchpad) {
+            drive.setPose(resetPose());
+        }
+        lastTouchpad = gamepad1.touchpad;
         lastDpadLeft = gamepad1.dpad_left;
         lastY = gamepad1.y;
         lastA = gamepad1.a;
@@ -236,6 +246,11 @@ public class TeleopSolo extends CommandOpModeEx {
 
     private static Pose startPose() {
         Pose red = new Pose(START_X, START_Y, Math.toRadians(START_HEADING_DEG));
+        return Alliance.get().fromRed(red);
+    }
+
+    private static Pose resetPose() {
+        Pose red = new Pose(RESET_X, RESET_Y, Math.toRadians(RESET_HEADING_DEG));
         return Alliance.get().fromRed(red);
     }
 }

@@ -170,13 +170,22 @@ public abstract class AutoCommandBase extends CommandOpModeEx {
         return instant(() -> {
             aim.enable();
             shooter.accelerate();
-            transfer.setState(TransferSubsystem.State.INTAKE);
             flowerUp();
         });
     }
     protected Command stopTransfer() {
         return instant(() -> {
             transfer.setState(TransferSubsystem.State.STOP);
+        });
+    }
+    protected Command startTransfer() {
+        return instant(() -> {
+            transfer.setState(TransferSubsystem.State.SHOOT);
+        });
+    }
+    protected  Command intake(){
+        return  instant(()->{
+            transfer.setState(TransferSubsystem.State.INTAKE);
         });
     }
 
@@ -194,8 +203,11 @@ public abstract class AutoCommandBase extends CommandOpModeEx {
     protected Command shoot(double ms) {
         return sequential(
                 instant(gate::shoot),
+                startTransfer(),
                 waitMs(ms),
-                instant(gate::stop)
+                instant(gate::stop),
+                stopTransfer()
+
         );
     }
 

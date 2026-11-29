@@ -16,9 +16,9 @@ public class FieldConstants {
     public static double BLUE_AIM_Y = 70.75;
 
     // 红方云台瞄准点（Pedro 坐标系实测）， 两个可切换：0 号为默认
-    public static double RED_AIM_X = 57.7;
+    public static double RED_AIM_X = 61.8;
     public static double RED_AIM_Y = 53.0;
-    public static double RED_AIM_X_1 = 64.7;
+    public static double RED_AIM_X_1 = 58.5;
     public static double RED_AIM_Y_1 = 87;
 
 

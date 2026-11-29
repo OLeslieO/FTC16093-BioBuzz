@@ -45,7 +45,7 @@ public class ShooterSubsystem extends SubsystemBase {
 
     // ---------- 控制器 ----------
     public static boolean USE_PID = true;
-    public static double VELOCITY_P = 0.0063;
+    public static double VELOCITY_P = 0.0065;
     public static double VELOCITY_I = 0;
     public static double VELOCITY_D = 0;
     public static boolean USE_F = true;

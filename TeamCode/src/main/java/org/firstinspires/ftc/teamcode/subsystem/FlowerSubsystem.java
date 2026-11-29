@@ -15,17 +15,22 @@ public class FlowerSubsystem extends SubsystemBase {
         EXTENDED
     }
 
-    public static String FLOWER_SERVO_NAME = "flowerR";
+    public static String FLOWER_R_SERVO_NAME = "flowerR";
+    public static String FLOWER_L_SERVO_NAME = "flowerL";
 
-    public static double RETRACTED_POSITION = 1;
-    public static double EXTENDED_POSITION = 0.48;
+    public static double R_RETRACTED_POSITION = 0.0;
+    public static double R_EXTENDED_POSITION = 0.35;
+    public static double L_RETRACTED_POSITION = 0.0;
+    public static double L_EXTENDED_POSITION = 0.67;
 
-    private final Servo flowerServo;
+    private final Servo flowerR;
+    private final Servo flowerL;
 
     private State state = State.RETRACTED;
 
     public FlowerSubsystem(HardwareMap hardwareMap) {
-        flowerServo = hardwareMap.get(Servo.class, FLOWER_SERVO_NAME);
+        flowerR = hardwareMap.get(Servo.class, FLOWER_R_SERVO_NAME);
+        flowerL = hardwareMap.get(Servo.class, FLOWER_L_SERVO_NAME);
     }
 
     public void setState(State state) {
@@ -52,12 +57,17 @@ public class FlowerSubsystem extends SubsystemBase {
         return state == State.EXTENDED;
     }
 
-    public double getTargetPosition() {
-        return state == State.EXTENDED ? EXTENDED_POSITION : RETRACTED_POSITION;
+    public double getRightTargetPosition() {
+        return state == State.EXTENDED ? R_EXTENDED_POSITION : R_RETRACTED_POSITION;
+    }
+
+    public double getLeftTargetPosition() {
+        return state == State.EXTENDED ? L_EXTENDED_POSITION : L_RETRACTED_POSITION;
     }
 
     @Override
     public void periodic() {
-        flowerServo.setPosition(Range.clip(getTargetPosition(), 0.0, 1.0));
+        flowerR.setPosition(Range.clip(getRightTargetPosition(), 0.0, 1.0));
+        flowerL.setPosition(Range.clip(getLeftTargetPosition(), 0.0, 1.0));
     }
 }
