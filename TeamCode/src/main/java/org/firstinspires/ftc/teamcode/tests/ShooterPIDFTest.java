@@ -41,7 +41,6 @@ public class ShooterPIDFTest extends LinearOpMode {
             hub.setBulkCachingMode(LynxModule.BulkCachingMode.MANUAL);
         }
 
-        // 两个电机同时用、方向相反，一套 PIDF 参数同时作用在两个电机上
         FlywheelController shooter = new FlywheelController(
                 hardwareMap.get(DcMotorEx.class, ShooterSubsystem.SHOOTER_UP_NAME),
                 hardwareMap.get(DcMotorEx.class, ShooterSubsystem.SHOOTER_DOWN_NAME));

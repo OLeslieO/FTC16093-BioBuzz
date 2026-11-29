@@ -43,7 +43,7 @@ public class ShooterSubsystem extends SubsystemBase {
     public static double MIN_SHOT_VEL = 1000.0;
     public static double MAX_SHOT_VEL = 1350.0;
 
-    // ---------- 控制器 ----------
+    // PIDF controller
     public static boolean USE_PID = true;
     public static double VELOCITY_P = 0.0065;
     public static double VELOCITY_I = 0;
@@ -52,7 +52,6 @@ public class ShooterSubsystem extends SubsystemBase {
     public static double VELOCITY_F = 0.00048;
 
     public static double RESET_THRESHOLD = 100;
-    /** 误差在这范围内算"到速"。 */
     public static double READY_TOLERANCE = 60;
 
     private final DcMotorEx shooterUp;
@@ -121,7 +120,6 @@ public class ShooterSubsystem extends SubsystemBase {
         this.distanceSupplier = distanceSupplier;
     }
 
-    /** 最近一次用于查表的距离*/
     public double getDistance() {
         return lastDistance;
     }
@@ -219,7 +217,7 @@ public class ShooterSubsystem extends SubsystemBase {
         double target = getTargetVelocity();
         if (target <= 0) {
             if (commandedVel != 0 || lastState != state) {
-                stopMotor(); // 飞轮自己滑停，不反向刹车
+                stopMotor();
             }
             lastState = state;
             error = -measuredVel;

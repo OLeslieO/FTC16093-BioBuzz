@@ -59,7 +59,6 @@ public class TurretPositionServoTest extends LinearOpMode {
     public static double MIN_ANGLE_DEG = -110.0;
     public static double MAX_ANGLE_DEG = 110.0;
 
-    /** STEP 统计用：|误差| 进入并保持在这个范围内算稳定。 */
     public static double SETTLE_TOL_DEG = 1.0;
 
     // ---- MODE 4 标定 ----
