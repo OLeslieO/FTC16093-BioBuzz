@@ -31,53 +31,45 @@ public class Constants {
     });
     public static OctoQuadConfig localizerConfig = new OctoQuadConfig(c -> {
         c.name.set("octoquad");
-        c.xPodPort.set(1);
-        c.yPodPort.set(0);
+        c.xPodPort.set(0);
+        c.yPodPort.set(2);
         c.ticksPerUnit.set(505.316944406);
-        c.xPodOffset.set(7.6);
-        c.yPodOffset.set(1.0);
-        c.xPodDirection.set(OctoQuad.EncoderDirection.FORWARD);
-        c.yPodDirection.set(OctoQuad.EncoderDirection.REVERSE);
+        c.xPodOffset.set(-7.893700787401576);
+        c.yPodOffset.set(-1.9685039370078743);
+        c.xPodDirection.set(OctoQuad.EncoderDirection.REVERSE);
+        c.yPodDirection.set(OctoQuad.EncoderDirection.FORWARD);
         c.globalDistanceUnit.set(DistanceUnit.INCH);
         c.offsetUnits.set(DistanceUnit.INCH);
         c.i2cRecoveryMode.set(OctoQuad.I2cRecoveryMode.MODE_1_PERIPH_RST_ON_FRAME_ERR);
-        c.headingScalar.set(1.0130827808576748);
+        c.headingScalar.set(1.0145386542382144);
     });
 
 
-
-    /**
-     * 路径跟随算法参数。
-     *
-     * <p>TODO: 还没调。跑 Tuning 里的 ForesightTuner，把它输出的
-     * {@code public static ForesightConfig foresightConfig = ...} 粘贴到这里，
-     * 然后把 {@link #create} 里的 {@code foresightConfig()} 换成那个字段。
-     * 未调参前 ForesightConfig 的 required 项为空，创建时会抛异常——
-     * 放在方法里而不是静态字段，是为了不影响 Tuning 加载这个类。
-     */
     public static ForesightConfig foresightConfig = new ForesightConfig(
             c -> {
-                Controller primaryTranslationalForward = Controller.proportional(0.31088990025214064);
-                Controller secondaryTranslationalForward = Controller.proportional(0.11486551101203661);
-                Controller primaryTranslationalLateral = Controller.proportional(0.38670997637525373);
-                Controller secondaryTranslationalLateral = Controller.proportional(0.14287900318978045);
+                Controller primaryTranslationalForward = Controller.proportional(0.31885140295068283);
+                Controller secondaryTranslationalForward = Controller.proportional(0.1251965391140355);
+                Controller primaryTranslationalLateral = Controller.proportional(0.625073172684057);
+                Controller secondaryTranslationalLateral = Controller.proportional(0.23094783504397498);
 
                 c.forwardTranslational.set(Controller.piecewise(secondaryTranslationalForward).put(2.5, primaryTranslationalForward));
                 c.strafeTranslational.set(Controller.piecewise(secondaryTranslationalLateral).put(2.5, primaryTranslationalLateral));
 
-                c.coast.set(Controller.proportionalFeedforward(0.012366682978628673));
-                c.brake.set(Controller.proportionalFeedforward(0.010511680531834372));
+                c.coast.set(Controller.proportionalFeedforward(0.01035566735637424));
+                c.brake.set(Controller.proportionalFeedforward(0.007802317252918104));
 
-                c.headingFeedback.set(Controller.proportional(4.714047951623178));
-                c.headingBrakeCoefficients.set(Vector2D.cartesian(0.051480699529798925, 0.007749251586769882));
+                c.headingFeedback.set(Controller.proportional(4.926947559120933));
+                c.headingBrakeCoefficients.set(Vector2D.cartesian(0.05880459864127016, 0.004118300546230415));
 
-                c.linearBrakeCoefficients.set(Matrix.diag(0.07513759701663385, 0.06448955055727004));
-                c.quadraticBrakeCoefficients.set(Matrix.diag(0.0018641733911233956, 0.0018797615842739929));
+                c.linearBrakeCoefficients.set(Matrix.diag(0.11285329984168892, 0.05378991331711312));
+                c.quadraticBrakeCoefficients.set(Matrix.diag(0.0016720061707265182, 0.002040849081171043));
 
-                c.maxAchievableForwardVelocity.set(72.87816719309397);
-                c.maxAchievableStrafeVelocity.set(60.97195843883922);
-                c.naturalForwardDeceleration.set(28.967602254533556);
-                c.naturalStrafeDeceleration.set(60.49596529406293);
+                c.maxAchievableForwardVelocity.set(84.80564801764335);
+                c.maxAchievableStrafeVelocity.set(68.51783292113336);
+                c.naturalForwardDeceleration.set(26.531808747829942);
+                c.naturalStrafeDeceleration.set(66.81544305670825);
+                //自定义
+                c.brakeAggression.set(0.92);
             }
     );
 

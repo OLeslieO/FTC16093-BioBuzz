@@ -17,25 +17,30 @@ public class TransferSubsystem extends SubsystemBase {
         CUSTOM
     }
 
-    public static String INTAKE_MOTOR_NAME_0 = "intake";
-    public static String INTAKE_MOTOR_NAME_1 = "intake1";
+    public static String INTAKE_MOTOR_NAME = "intake";
+    public static String PRE_SHOOTER_MOTOR_NAME = "preShooter";
 
-    public static double INTAKE_POW = 1;
-    public static double OUTAKE_POW = -0.9;
-    public static double SHOOT_POW = 0.85;
-    public static double STOP_POW = 0.0;
+    public static double INTAKE_INTAKE_POW = 1.0;
+    public static double INTAKE_PRE_SHOOTER_POW = 1.0;
 
-    private final DcMotorEx intake0, intake1;
+    public static double OUTAKE_INTAKE_POW = -0.9;
+    public static double OUTAKE_PRE_SHOOTER_POW = 0;
+
+    public static double SHOOT_INTAKE_POW = 0.95;
+    public static double SHOOT_PRE_SHOOTER_POW = 1;
+
+    private final DcMotorEx intake;
+    private final DcMotorEx preShooter;
 
     private State state = State.STOP;
-    private double customPower = 0.0;
+    private double customIntakePower = 0.0;
+    private double customPreShooterPower = 0.0;
 
     public TransferSubsystem(HardwareMap hardwareMap) {
-        intake0 = hardwareMap.get(DcMotorEx.class, INTAKE_MOTOR_NAME_0);
-        intake0.setDirection(DcMotorSimple.Direction.FORWARD);
-        intake1 = hardwareMap.get(DcMotorEx.class, INTAKE_MOTOR_NAME_1);
-        intake1.setDirection(DcMotorSimple.Direction.REVERSE);
-
+        intake = hardwareMap.get(DcMotorEx.class, INTAKE_MOTOR_NAME);
+        intake.setDirection(DcMotorSimple.Direction.FORWARD);
+        preShooter = hardwareMap.get(DcMotorEx.class, PRE_SHOOTER_MOTOR_NAME);
+        preShooter.setDirection(DcMotorSimple.Direction.FORWARD);
     }
 
     public void setState(State state) {
@@ -59,31 +64,50 @@ public class TransferSubsystem extends SubsystemBase {
     }
 
     public void setPower(double power) {
-        customPower = power;
+        setPower(power, power);
+    }
+
+    public void setPower(double intakePower, double preShooterPower) {
+        customIntakePower = intakePower;
+        customPreShooterPower = preShooterPower;
         setState(State.CUSTOM);
     }
 
-    public double getTargetPower() {
+    public double getIntakePower() {
         switch (state) {
             case INTAKE:
-                return INTAKE_POW;
+                return INTAKE_INTAKE_POW;
             case OUTAKE:
-                return OUTAKE_POW;
+                return OUTAKE_INTAKE_POW;
             case SHOOT:
-                return SHOOT_POW;
-            case STOP:
-                return STOP_POW;
+                return SHOOT_INTAKE_POW;
             case CUSTOM:
-                return customPower;
+                return customIntakePower;
+            case STOP:
             default:
-                return STOP_POW;
+                return 0.0;
+        }
+    }
+
+    public double getPreShooterPower() {
+        switch (state) {
+            case INTAKE:
+                return INTAKE_PRE_SHOOTER_POW;
+            case OUTAKE:
+                return OUTAKE_PRE_SHOOTER_POW;
+            case SHOOT:
+                return SHOOT_PRE_SHOOTER_POW;
+            case CUSTOM:
+                return customPreShooterPower;
+            case STOP:
+            default:
+                return 0.0;
         }
     }
 
     @Override
     public void periodic() {
-        double power = getTargetPower();
-        intake0.setPower(power);
-        intake1.setPower(power);
+        intake.setPower(getIntakePower());
+        preShooter.setPower(getPreShooterPower());
     }
 }

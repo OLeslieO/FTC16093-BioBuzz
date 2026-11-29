@@ -157,6 +157,15 @@ public class PPDriveSubsystem {
         headingLocked = true;
     }
 
+    /** 只改目标角度，不重置 PID；目标每帧都在变（比如一直对着球门）时用这个。没锁时等同 lockHeading。 */
+    public void setHeadingTarget(double targetRadians) {
+        if (!headingLocked) {
+            lockHeading(targetRadians);
+            return;
+        }
+        headingTargetRadians = Angle.normalizeSigned(targetRadians);
+    }
+
     public void lockCurrentHeading() {
         lockHeading(follower.pose().heading());
     }
@@ -239,7 +248,7 @@ public class PPDriveSubsystem {
         }
 
         setPose(transferredPose);
-        // 读完就清：只有紧跟在 auto 后面的那一次 TeleOp 会用到这个位姿
+        //只有在 auto 后面的那一次 TeleOp 会用到
         clearTransferredPose();
         return true;
     }
