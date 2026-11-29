@@ -15,7 +15,6 @@ public class MotorTest extends LinearOpMode {
 
     private final TelemetryManager panelsTelemetry = PanelsTelemetry.INSTANCE.getTelemetry();
     public static int encoder_position = 1150;
-    // motor0 沿用原参数名，motor1 用 _1 后缀；单电机模式只读 motor0 的值
     public static double max_power = 1;
     public static double max_power_1 = 1;
     public static int shooterVelocity = 1000;

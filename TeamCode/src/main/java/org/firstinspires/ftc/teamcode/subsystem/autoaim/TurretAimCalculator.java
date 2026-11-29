@@ -25,15 +25,7 @@ public final class TurretAimCalculator {
         return Math.atan2(aim.y() - pivot.y(), aim.x() - pivot.x());
     }
 
-    /**
-     * 在机械范围 [min, max] 内选一个能指向 {@code desired} 方向的云台角度。
-     *
-     * <p>同一个方向有多个等价角度（差 2π 的整数倍），选离当前角度最近的，
-     * 这样云台不会无故绕远路。如果这个方向落在机械死区里，就取离它最近的那个限位。
-     *
-     * @param desired 想要的云台相对角（任意范围）
-     * @param current 云台当前角度
-     */
+
     public static double chooseTurretAngle(double desired, double current, double min, double max) {
         double base = Angle.normalizeSigned(desired);
 
@@ -99,16 +91,7 @@ public final class TurretAimCalculator {
         }
     }
 
-    /**
-     * 边走边射的提前量。
-     *
-     * <p>球离开时会继承出射点的速度 {@code v}，飞行 {@code t} 秒后多走了 {@code v·t}。
-     * 所以要瞄准"虚拟目标" = 真实目标 − v·t。{@code t} 又取决于到虚拟目标的距离，
-     * 迭代几次就能收敛。速度为 0 时虚拟目标就是真实目标。
-     *
-     * @param releaseX  出射时旋转轴的场地位置
-     * @param vx        出射时旋转轴的场地速度（已乘过继承比例）
-     */
+
     public static ShotSolution solveMovingShot(
             double releaseX, double releaseY,
             double vx, double vy,

@@ -218,7 +218,6 @@ public class AutoAimSubsystem {
         Pose robot = poseSupplier.get();
         predictor.update(robot, velocitySupplier.get(), dt);
 
-        // 两个时刻：现在（只补偿定位延迟）用于速度前馈；出射时刻用于目标角
         ChassisMotionPredictor.Prediction present =
                 predictor.predict(robot, AutoAimConfig.POSE_LATENCY, braking);
         double releaseHorizon = AutoAimConfig.POSE_LATENCY
@@ -251,10 +250,8 @@ public class AutoAimSubsystem {
         reachable = Math.abs(Angle.normalizeSigned(desired - targetAngle)) < 1e-6;
         error = targetAngle - current;
 
-        // 云台相对角的变化率 = 视线角速度 − 底盘角速度。目标在死区里时不前馈，免得往限位上顶
         Pose presentPivot = pivotOf(present);
         double[] presentPivotVel = pivotVelocity(present, presentPivot);
-        // 底盘静止时，定位速度噪声会让前馈在 0 附近来回变号；软死区把这种噪声滤掉
         feedforwardVelocity = reachable
                 ? softDeadband(TurretAimCalculator.lineOfSightRate(
                         presentPivot.x(), presentPivot.y(),
@@ -280,7 +277,6 @@ public class AutoAimSubsystem {
                 && predictor.speed() <= maxSpeed;
     }
 
-    /** 固定角度模式：目标角 = holdAngle（夹在机械范围内），没有前馈。 */
     private void runHold() {
         long now = System.nanoTime();
         double dt = hasHistory ? Math.max((now - lastTimeNanos) / 1e9, 1e-3) : 0.0;
@@ -303,7 +299,6 @@ public class AutoAimSubsystem {
         double lo = minAngle();
         double hi = maxAngle();
 
-        // 只在快到位、目标不怎么动时积分，避免运动过程中积出一大坨
         if (AutoAimConfig.TRIM_KI > 0.0
                 && Math.abs(error) < Math.toRadians(AutoAimConfig.TRIM_WINDOW_DEG)
                 && Math.abs(feedforwardVelocity) < 1e-6) {
@@ -442,23 +437,13 @@ public class AutoAimSubsystem {
             state = locked ? "LOCKED" : "TRACKING";
         }
         telemetry.addData("AutoAim", state);
-        telemetry.addData("Aim Mode", shootOnTheMove ? "SHOOT ON THE MOVE" : "STATIONARY");
-        telemetry.addData("Aim Braking", braking);
         telemetry.addData("Aim Field Angle", "%.1f°", Math.toDegrees(fieldAngle));
         telemetry.addData("Turret Angle", "%.1f°", Math.toDegrees(getTurretAngle()));
         telemetry.addData("Turret Target", "%.1f°", Math.toDegrees(targetAngle));
-        telemetry.addData("Aim Error", "%.2f° (tol %.2f°)", Math.toDegrees(error), Math.toDegrees(tolerance));
-        telemetry.addData("Turret Vel", "%.1f°/s (ff %.1f°/s)",
-                Math.toDegrees(measuredVelocity), Math.toDegrees(feedforwardVelocity));
-        telemetry.addData("Turret Cmd", "%.1f° (trim %.2f°)",
-                Math.toDegrees(commandAngle), Math.toDegrees(trim));
+
         telemetry.addData("Turret Servo Pos", "%.3f", servoPosition);
         telemetry.addData("Chassis Speed", "%.1f in/s", predictor.speed());
-        if (shot != null) {
-            telemetry.addData("Shot Distance", "%.1f in", shot.distance);
-            telemetry.addData("Flight Time", "%.3f s", shot.flightTime);
-            telemetry.addData("Virtual Target", "(%.1f, %.1f)", shot.virtualX, shot.virtualY);
-        }
+
     }
 
     private static double clip(double value, double minimum, double maximum) {

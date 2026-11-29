@@ -22,7 +22,6 @@ public class LocalizationTest extends LinearOpMode {
     public static double START_Y = 6.7;
     public static double START_HEADING_DEG = 90.0;
 
-    /** 慢速模式下的底盘功率系数。 */
     public static double SLOW_SCALE = 0.35;
 
     @Override
@@ -54,7 +53,6 @@ public class LocalizationTest extends LinearOpMode {
 
         try {
             while (opModeIsActive()) {
-                // ---- 按键（上升沿）----
                 if (gamepad1.a && !lastA) {
                     drive.toggleDriveMode();
                 }
@@ -64,14 +62,12 @@ public class LocalizationTest extends LinearOpMode {
                 lastA = gamepad1.a;
                 lastX = gamepad1.x;
 
-                // ---- 底盘 ----
                 double forward = -gamepad1.left_stick_y;
                 double strafe = -gamepad1.left_stick_x;
                 double turn = -gamepad1.right_stick_x; // PPDrive：+turn = 逆时针
                 drive.setPowerScale(gamepad1.left_bumper ? SLOW_SCALE : 1.0);
                 drive.drive(forward, strafe, turn);
 
-                // 更新定位并输出 X / Y / Heading
                 drive.update();
 
                 Pose p = drive.getPose();

@@ -71,7 +71,6 @@ public abstract class AutoCommandBase extends CommandOpModeEx {
         transfer = new TransferSubsystem(hardwareMap);
         gate = new GateSubsystem(hardwareMap);
         intake = new FlowerSubsystem(hardwareMap);
-        // init 时先停着，按 START 再动
         shooter.stop();
         transfer.stop();
         gate.stop();
@@ -99,22 +98,18 @@ public abstract class AutoCommandBase extends CommandOpModeEx {
 
     @Override
     public final void onStart() {
-        // 联盟可能在 init 阶段改了，按最终联盟重设起点
         follower.setPose(getStartPose());
         follower.update();
-        // 按起点所在半场选红方瞄准点（下半场 0 号，上半场 1 号），之后每个循环按 y 自动切
         FieldConstants.AIM_POINT_INDEX = FieldConstants.aimPointIndexForY(follower.pose().y());
         Scheduler.schedule(runAutoCommand());
     }
 
     @Override
     public final void run() {
-        // SolversLib 子系统的 periodic
         super.run();
 
         follower.update();
         Scheduler.execute();
-        // 先更新定位，再按新位姿所在半场切瞄准点，最后瞄准
         FieldConstants.updateAimPointForY(follower.pose().y());
         aim.update();
 
@@ -153,19 +148,15 @@ public abstract class AutoCommandBase extends CommandOpModeEx {
         }
     }
 
-    // ================= 常用小命令 =================
 
-    /** 跟一条路径。 */
     protected Command follow(Path path) {
         return PedroCommands.follow(follower, path);
     }
 
-    /** 直线 + 线性插值朝向，直接跟。 */
     protected Command driveTo(Pose from, Pose to) {
         return follow(line(from, to));
     }
 
-    /** 开自瞄 + shooter 加速 + transfer 一直转。 */
     protected Command startAuto() {
         return instant(() -> {
             aim.enable();
@@ -189,17 +180,14 @@ public abstract class AutoCommandBase extends CommandOpModeEx {
         });
     }
 
-    /** flower 伸出。 */
     protected Command flowerDown() {
         return instant(intake::extend);
     }
 
-    /** flower 收回。 */
     protected Command flowerUp() {
         return instant(intake::retract);
     }
 
-    /** 射球 ms 毫秒再关上。 */
     protected Command shoot(double ms) {
         return sequential(
                 instant(gate::shoot),
@@ -211,7 +199,6 @@ public abstract class AutoCommandBase extends CommandOpModeEx {
         );
     }
 
-    /** 全部停下。 */
     protected Command stopAll() {
         return instant(() -> {
             shooter.stop();
@@ -219,9 +206,6 @@ public abstract class AutoCommandBase extends CommandOpModeEx {
         });
     }
 
-    // ================= 路径工具 =================
-
-    /** 直线 + 线性插值朝向。 */
     protected static Path line(Pose from, Pose to) {
         return Paths.line(from, to).linear(from, to);
     }
