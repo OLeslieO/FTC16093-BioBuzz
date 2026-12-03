@@ -233,15 +233,9 @@ public class ShooterPIDFTest extends LinearOpMode {
             t.addData(name + " Up Velocity", upVel);
             t.addData(name + " Down Velocity", downVel);
             t.addData(name + " Error", error);
-            t.addData(name + " FF", feedforward);
-            t.addData(name + " P", pTerm);
-            t.addData(name + " I", iTerm);
-            t.addData(name + " D", dTerm);
             t.addData(name + " Output", output);
             t.addData(name + " Up Power", up.getPower());
             t.addData(name + " Down Power", down.getPower());
-            t.addData(name + " At Speed", isAtSpeed());
-            t.addData(name + " Ready", isReadyToShoot());
         }
     }
 }

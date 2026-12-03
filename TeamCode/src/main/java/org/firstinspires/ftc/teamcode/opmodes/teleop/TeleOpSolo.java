@@ -18,6 +18,8 @@ import org.firstinspires.ftc.teamcode.subsystem.ShooterSubsystem;
 import org.firstinspires.ftc.teamcode.subsystem.TransferSubsystem;
 import org.firstinspires.ftc.teamcode.subsystem.autoaim.AutoAimConfig;
 import org.firstinspires.ftc.teamcode.subsystem.autoaim.AutoAimSubsystem;
+import org.firstinspires.ftc.teamcode.subsystem.vision.LimelightConfig;
+import org.firstinspires.ftc.teamcode.subsystem.vision.LimelightLocalizer;
 import org.firstinspires.ftc.teamcode.util.Alliance;
 import org.firstinspires.ftc.teamcode.util.FieldConstants;
 
@@ -51,10 +53,11 @@ public class TeleOpSolo extends CommandOpModeEx {
     private TransferSubsystem transfer;
     private GateSubsystem gate;
     private FlowerSubsystem flower;
+    private LimelightLocalizer vision;
 
     private boolean poseRestored = false;
 
-    private boolean lastDpadLeft, lastDpadRight, lastY, lastA, lastBack, lastTouchpad, lastB;
+    private boolean lastDpadLeft, lastDpadRight, lastY, lastA, lastBack, lastTouchpad, lastB, lastDpadUp;
     private boolean lastReady = false;
     private double lastTime;
     private double gateOpenTime = Double.NaN;
@@ -92,6 +95,10 @@ public class TeleOpSolo extends CommandOpModeEx {
 
         aim = new AutoAimSubsystem(hardwareMap, out, drive::getPose, drive::getVelocity, !poseRestored);
         shooter.setDistanceSupplier(aim::getShotDistance);
+
+        // Limelight 纠偏：APPLY_IN_TELEOP=false 时只显示，不改坐标
+        vision = new LimelightLocalizer(hardwareMap, drive,
+                aim::getTurretAngle, aim::getTurretVelocity, aim::resetAfterPoseJump);
     }
 
     @Override
@@ -148,8 +155,12 @@ public class TeleOpSolo extends CommandOpModeEx {
         if (gamepad1.touchpad && !lastTouchpad) {
             drive.setPose(resetPose());
         }
+        if (gamepad1.dpad_up && !lastDpadUp) {
+            vision.requestForcedCorrection();
+        }
+        lastDpadUp = gamepad1.dpad_up;
         if(gamepad1.b && !lastB){
-            aim.holdAngle(90);
+            aim.holdAngle(Math.toRadians(90));
         }
         lastTouchpad = gamepad1.touchpad;
         lastDpadLeft = gamepad1.dpad_left;
@@ -194,6 +205,9 @@ public class TeleOpSolo extends CommandOpModeEx {
         lastReady = ready;
 
         drive.update();
+        vision.setAutoApply(LimelightConfig.APPLY_IN_TELEOP);
+        vision.setPaused(shootHeld);
+        vision.update();
         FieldConstants.updateAimPointForY(drive.getPose().y());
         aim.update();
         super.run();
@@ -203,12 +217,16 @@ public class TeleOpSolo extends CommandOpModeEx {
                 shooter.getVelocity(), shooter.getTargetVelocity());
         out.addData("Shot Distance", "%.1f in", aim.getShotDistance());
 
+        vision.addTelemetry(out);
         out.addData("loop_ms", "%.1f", loopMs);
         out.update();
     }
 
     @Override
     public void end() {
+        if (vision != null) {
+            vision.stop();
+        }
         if (aim != null) {
             aim.disable();
         }

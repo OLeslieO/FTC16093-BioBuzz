@@ -39,7 +39,6 @@ public class LocalizationTest extends LinearOpMode {
             out.addLine("Localization Test");
             out.addData("Start", "(%.2f, %.2f, %.1f°)", START_X, START_Y, START_HEADING_DEG);
             out.addData("Pose", "(%.2f, %.2f, %.1f°)", p.x(), p.y(), Math.toDegrees(p.heading()));
-            out.addLine("车摆在起点再按 START；A 切换驾驶模式，X 重置位姿");
             out.update();
         }
         if (isStopRequested()) {

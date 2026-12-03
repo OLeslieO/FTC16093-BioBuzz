@@ -147,7 +147,7 @@ public class TeleOpSolo093 extends CommandOpModeEx {
             drive.setPose(resetPose());
         }
         if(gamepad1.b && !lastB){
-            aim.holdAngle(90);
+            aim.holdAngle(Math.toRadians(90));
         }
         lastTouchpad = gamepad1.touchpad;
         lastDpadLeft = gamepad1.dpad_left;

@@ -127,6 +127,11 @@ public class AutoAimSubsystem {
         return holding;
     }
 
+    /** 底盘坐标被视觉纠正后调用：清空预测器和积分，避免坐标跳变导致云台猛打。 */
+    public void resetAfterPoseJump() {
+        resetFilters();
+    }
+
 
     public double getServoPosition() {
         return servoPosition;
