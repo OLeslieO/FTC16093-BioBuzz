@@ -22,27 +22,11 @@ import org.firstinspires.ftc.teamcode.util.FieldConstants;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * 只测 Limelight 本身：不需要底盘、云台、里程计，只要求 hardwareMap 里有 "limelight"。
- *
- * 用来回答这些问题：
- *  - 相机连上了吗？pipeline 对吗？帧率多少？
- *  - 看得到 tag 吗？ID 是什么？距离、面积、斜角多少？
- *  - botpose（MT1）有没有输出？tag 数量和标准差多少？
- *  - 我们填的相机位姿对不对？（看 HIVE 解算是否成功、修正后的位姿是否合理）
- *
- * 操作：
- *  A：切换 pipeline 0 → 1 → 2 → 0
- *  X：红/蓝联盟（会切到对应的 pipeline）
- *  dpad 左/右：手动调云台角度 ±5°（这台车没有接云台编码器时用）
- *  dpad 上：云台角归零
- *  Y：切换是否显示 MegaTag2
- */
+
 @TeleOp(name = "Limelight Raw Test", group = "test")
 @Configurable
 public class LimelightRawTest extends LinearOpMode {
 
-    /** 手动云台角度（度），云台 0° = 相机朝车头正前 */
     public static double MANUAL_TURRET_DEG = 0.0;
     public static boolean SHOW_MT2 = false;
     public static int MAX_TAGS_SHOWN = 6;
@@ -88,7 +72,6 @@ public class LimelightRawTest extends LinearOpMode {
                     continue;
                 }
 
-                // ---- 按键 ----
                 if (gamepad1.a && !lastA) {
                     pipeline = (pipeline + 1) % 3;
                     ll.pipelineSwitch(pipeline);
@@ -124,7 +107,6 @@ public class LimelightRawTest extends LinearOpMode {
                     windowStartNanos = nowNanos;
                 }
 
-                // ---- 相机状态 ----
                 out.addData("相机", "连接=%b  运行=%b  上次更新 %d ms  %.0f fps",
                         ll.isConnected(), ll.isRunning(), ll.getTimeSinceLastUpdate(), fps);
                 out.addData("Pipeline", "目标 %d  实际 %s", pipeline,
@@ -160,7 +142,6 @@ public class LimelightRawTest extends LinearOpMode {
                     }
                 }
 
-                // ---- MT1 botpose ----
                 Pose3D botpose = result.getBotpose();
                 out.addData("MT1 tags", "数量 %d  平均距离 %.2f m  span %.2f  平均面积 %.3f",
                         result.getBotposeTagCount(), result.getBotposeAvgDist(),
@@ -190,7 +171,6 @@ public class LimelightRawTest extends LinearOpMode {
                         }
                     }
 
-                    // ---- HIVE 倾斜修正（纯数学，不碰硬件）----
                     int cell = -1;
                     boolean mixedCells = false;
                     if (tags != null) {

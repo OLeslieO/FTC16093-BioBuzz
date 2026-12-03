@@ -23,18 +23,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.DoubleSupplier;
 
-/**
- * Limelight 3A（装在云台上）+ HIVE AprilTag → 纠正 Pedro 里程计的坐标偏移。
- *
- * 思路沿用 16095：里程计为主，视觉只纠偏。
- *  1. 帧过滤：连接 / 有效 / pipeline / 不过期 / 不卡帧 / 只含同一个 HIVE 的 tag
- *  2. MT1 botpose（云台底座坐标系）→ HIVE 倾斜修正 → FTC 转 Pedro
- *  3. 用"拍摄时刻"的云台角度换算到底盘中心
- *  4. 底盘和云台都慢 → 计算 delta = 视觉 - 里程计 → 超阈值 → 连续 N 帧一致 → 冷却已过
- *     → setPose(当前里程计 + 平均 delta)
- *
- * 每个 loop 在 drive.update() 之后调用一次 update()。
- */
+
 public class LimelightLocalizer {
 
     private static final int HISTORY_SIZE = 64;
@@ -56,7 +45,6 @@ public class LimelightLocalizer {
     private final Runnable onPoseCorrected;
     private final long startedAtMs;
 
-    // 云台角度历史（环形缓冲）
     private final long[] historyNanos = new long[HISTORY_SIZE];
     private final double[] historyAngle = new double[HISTORY_SIZE];
     private final double[] historyRate = new double[HISTORY_SIZE];
@@ -69,17 +57,14 @@ public class LimelightLocalizer {
     private boolean forceRequested;
     private boolean stopped;
 
-    // 低速状态
     private boolean slow;
     private long slowSinceNanos;
 
-    // 帧状态
     private double lastPhysicalTimestamp = Double.NaN;
     private long lastPhysicalSeenNanos;
     private double lastProcessedTimestamp = Double.NaN;
     private long lastProcessedNanos;
 
-    // 当前帧结果（用于显示）
     private String status = "初始化";
     private String correctionStatus = "等待视觉";
     private Alliance seenHive;
@@ -98,14 +83,12 @@ public class LimelightLocalizer {
     private double aimErrorDeg = Double.NaN;
     private double spreadIn, spreadDeg;
 
-    // 纠偏状态
     private final List<Delta> deltas = new ArrayList<>();
     private boolean hasCorrected;
     private long lastCorrectionNanos;
     private int correctionCount;
     private Pose lastCorrectionShift;
 
-    // HIVE 状态（最近一次成功解算）
     private double lastHiveTiltDeg = Double.NaN;
     private Alliance lastHive;
 
@@ -128,9 +111,7 @@ public class LimelightLocalizer {
         limelight.start();
     }
 
-    // ---------------- 外部控制 ----------------
 
-    /** true：满足条件时真的改写坐标；false：只计算和显示 */
     public void setAutoApply(boolean autoApply) {
         this.autoApply = autoApply;
     }
@@ -139,13 +120,11 @@ public class LimelightLocalizer {
         return autoApply;
     }
 
-    /** 射击时暂停纠偏，避免瞄准点跳动 */
     public void setPaused(boolean paused) {
         if (paused && !this.paused) deltas.clear();
         this.paused = paused;
     }
 
-    /** 下一次连续 N 帧一致时，忽略阈值和冷却直接纠正（仍需自动应用开启） */
     public void requestForcedCorrection() {
         forceRequested = true;
         deltas.clear();
@@ -158,7 +137,6 @@ public class LimelightLocalizer {
         status = "Limelight 已停止";
     }
 
-    // ---------------- 主循环 ----------------
 
     public void update() {
         long now = System.nanoTime();
@@ -177,7 +155,6 @@ public class LimelightLocalizer {
             return;
         }
 
-        // 拍摄时刻
         double captureLatency = result.getCaptureLatency();
         double targetingLatency = result.getTargetingLatency();
         if (captureLatency < 0 || targetingLatency < 0) {
@@ -191,7 +168,6 @@ public class LimelightLocalizer {
         }
         long captureNanos = now - (long) (captureAgeMs * 1e6);
 
-        // HIVE 倾斜修正
         Pose3D botpose = result.getBotpose();
         if (botpose == null || botpose.getPosition() == null || botpose.getOrientation() == null) {
             status = "缺少 MT1 位姿";
@@ -202,7 +178,6 @@ public class LimelightLocalizer {
             status = "MT1 全 0：field map 未覆盖这些 tag ID";
             return;
         }
-        // 朝上地图 → 等效水平地图，再做倾斜解算
         double[] level = HiveMath.toLevelMap(p.x, p.y, p.z,
                 botpose.getOrientation().getYaw(AngleUnit.RADIANS),
                 botpose.getOrientation().getPitch(AngleUnit.RADIANS),
@@ -221,7 +196,6 @@ public class LimelightLocalizer {
         lastHiveTiltDeg = solve.relativeTiltDeg;
         lastHive = seenHive;
 
-        // 拍摄时刻的云台角度
         double[] turret = turretAt(captureNanos);
         if (turret == null) {
             status = "云台角度历史不足";
@@ -230,7 +204,6 @@ public class LimelightLocalizer {
         turretAtCaptureDeg = Math.toDegrees(turret[0]);
         turretRateAtCaptureDeg = Math.toDegrees(turret[1]);
 
-        // FTC → Pedro → 底盘中心
         double[] base = HiveMath.ftcToPedro(solve.x, solve.y, solve.heading,
                 LimelightConfig.FTC_TO_PEDRO_ROTATION_DEG, FieldConstants.FIELD_SIZE / 2.0);
         turretBasePose = new Pose(base[0], base[1], base[2]);
@@ -242,7 +215,6 @@ public class LimelightLocalizer {
         updateCorrection(now, captureNanos, result.getTimestamp());
     }
 
-    // ---------------- 帧过滤 ----------------
 
     private LLResult readFrame(long now) {
         if (!limelight.isConnected()) {
@@ -330,7 +302,6 @@ public class LimelightLocalizer {
         return result;
     }
 
-    /** 手册 9.9：红 HIVE 30-37，蓝 HIVE 38-45 */
     private static Alliance hiveOf(int id) {
         if (id >= 30 && id <= 37) return Alliance.RED;
         if (id >= 38 && id <= 45) return Alliance.BLUE;
@@ -347,7 +318,6 @@ public class LimelightLocalizer {
         }
     }
 
-    // ---------------- 纠偏逻辑 ----------------
 
     private void updateCorrection(long now, long captureNanos, double frameTimestamp) {
         boolean newFrame = frameTimestamp != lastProcessedTimestamp;
@@ -456,7 +426,6 @@ public class LimelightLocalizer {
         }
     }
 
-    /** 两个位姿分别算出的云台瞄准方向差（度） */
     private static double aimDifferenceDeg(Pose odom, Pose vision) {
         Pose aim = Alliance.get().getAimPose();
         Pose a = TurretAimCalculator.pivotPose(odom,
@@ -468,7 +437,6 @@ public class LimelightLocalizer {
         return Math.abs(Math.toDegrees(HiveMath.normalizeSigned(eb - ea)));
     }
 
-    // ---------------- 低速判断 / 云台历史 ----------------
 
     private void updateSlowState(long now, double turretRateRad) {
         Velocity v = drive.getVelocity();
@@ -488,7 +456,6 @@ public class LimelightLocalizer {
         if (historyCount < HISTORY_SIZE) historyCount++;
     }
 
-    /** 在历史中线性插值，返回 {角度, 角速度}；超出历史范围返回 null */
     private double[] turretAt(long t) {
         if (historyCount == 0) return null;
         int newest = (historyHead - 1 + HISTORY_SIZE) % HISTORY_SIZE;
@@ -528,9 +495,6 @@ public class LimelightLocalizer {
         aimErrorDeg = Double.NaN;
     }
 
-    // ---------------- 查询 / 显示 ----------------
-
-    /** 本帧的视觉底盘位姿（Pedro 坐标），无效时为 null */
     public Pose getVisionPose() {
         return visionPose;
     }
@@ -547,15 +511,10 @@ public class LimelightLocalizer {
         return correctionCount;
     }
 
-    /** 最近一次成功解算的 HIVE 倾角（度） */
     public double getHiveTiltDeg() {
         return lastHiveTiltDeg;
     }
 
-    /**
-     * 最近看到的 HIVE 哪个 CELL 朝上：+1 观众侧，-1 远离观众侧，0 未知。
-     * 判断方式沿用 16095（观众侧 CELL 在 FTC x>0）。
-     */
     public int getUpCellSide() {
         if (!Double.isFinite(lastHiveTiltDeg)
                 || Math.abs(lastHiveTiltDeg) <= LimelightConfig.HIGH_TILT_THRESHOLD_DEG) return 0;

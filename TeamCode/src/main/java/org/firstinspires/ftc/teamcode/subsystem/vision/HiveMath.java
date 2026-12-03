@@ -1,17 +1,5 @@
 package org.firstinspires.ftc.teamcode.subsystem.vision;
 
-/**
- * 纯数学工具（不依赖 FTC / Pedro 类，可以在电脑上直接单测）。
- *
- * 1. solveFlat：HIVE 倾斜修正（移植自 16095 VisionMath.solveHiveFlatPose）。
- *    Limelight field map 按 HIVE 水平放 tag，HIVE 实际绕转轴（平行于 FTC y 轴，x=0，z=转轴高度）
- *    转了 φ，MT1 解出来的位姿等于真实位姿绕同一根轴转了 φ。
- *    利用"机器人在地面 z=0"解出 φ 的两个根，再用"机器人水平"挑出正确的那个。
- * 2. ftcToPedro：FTC 场地坐标（中心原点）→ Pedro 坐标（角落原点）。
- * 3. turretBaseToRobot：云台底座坐标系 → 底盘中心。
- *
- * 单位：长度 inch，角度 rad（除非名字带 Deg）。
- */
 public final class HiveMath {
 
     private static final double COINCIDENT_TOLERANCE = 1e-4;
@@ -23,11 +11,9 @@ public final class HiveMath {
     public static final class Solve {
         public boolean ok;
         public String status = "";
-        /** 修正后云台底座在 FTC 场地坐标中的位置和朝向 */
         public double x = Double.NaN;
         public double y = Double.NaN;
         public double heading = Double.NaN;
-        /** 相对 field map 的 HIVE 倾角（16095 的 hiveAngleDegrees = -φ） */
         public double relativeTiltDeg = Double.NaN;
         public double levelErrorDeg = Double.NaN;
         public int usableCandidates;
@@ -35,13 +21,7 @@ public final class HiveMath {
         public final double[] candidateLevelErrorDeg = {Double.NaN, Double.NaN};
     }
 
-    /**
-     * @param x,y,z            MT1 botpose 位置（inch，FTC 场地坐标）
-     * @param yaw,pitch,roll   MT1 botpose 姿态（rad）
-     * @param pivotHeight      HIVE 转轴高度（inch）
-     * @param maxTiltDeg       允许的最大相对倾角
-     * @param levelToleranceDeg 机器人"水平"判定容差
-     */
+
     public static Solve solveFlat(double x, double y, double z,
                                   double yaw, double pitch, double roll,
                                   double pivotHeight, double maxTiltDeg, double levelToleranceDeg) {
@@ -106,11 +86,7 @@ public final class HiveMath {
         return result;
     }
 
-    /**
-     * FTC 场地坐标 → Pedro 坐标：先绕原点转 rotationDeg，再平移 half（半场宽）。
-     * 默认 -90°：x_p = half + y_f，y_p = half - x_f，h_p = h_f - 90°。
-     * @return {x, y, heading}
-     */
+
     public static double[] ftcToPedro(double xF, double yF, double headingF, double rotationDeg, double half) {
         double r = Math.toRadians(rotationDeg);
         double c = Math.cos(r);
@@ -122,11 +98,6 @@ public final class HiveMath {
         };
     }
 
-    /**
-     * 云台底座位姿 → 底盘中心位姿（TurretAimCalculator.pivotPose 的逆运算）。
-     * 云台角度逆时针为正、相对车头：turretFieldHeading = robotHeading + turretAngle。
-     * @return {x, y, heading}
-     */
     public static double[] turretBaseToRobot(double pivotX, double pivotY, double turretFieldHeading,
                                              double turretAngle, double pivotForward, double pivotLeft) {
         double h = normalizeSigned(turretFieldHeading - turretAngle);
@@ -139,28 +110,17 @@ public final class HiveMath {
         };
     }
 
-    /**
-     * tag 所在 CELL：0 = 30-33（红，远离观众），1 = 34-37（红，观众侧），
-     * 2 = 38-41（蓝，观众侧），3 = 42-45（蓝，远离观众）；不是 HIVE tag 返回 -1。
-     */
+
     public static int cellOf(int id) {
         return id >= 30 && id <= 45 ? (id - 30) / 4 : -1;
     }
 
-    /**
-     * "每个 CELL 都按自己朝上画"的 field map 里，该 CELL 相对水平 HIVE 的倾角（度）。
-     * 观众侧 CELL（FTC x>0，cell 1/2）朝 +x 倾，远离观众侧（cell 0/3）朝 -x 倾。
-     */
+
     public static double cellMapTiltDeg(int cell, double upTiltDeg) {
         return cell == 1 || cell == 2 ? upTiltDeg : -upTiltDeg;
     }
 
-    /**
-     * 把"用朝上地图解出的 MT1 位姿"换成"用水平地图会解出的 MT1 位姿"。
-     * 朝上地图 = 水平地图绕 HIVE 转轴转了 Ry(-θ)，所以 MT1 结果要绕同一根轴转 Ry(+θ) 回来，
-     * 之后 solveFlat 照常用。θ = cellMapTiltDeg（弧度）；θ = 0 时原样返回。
-     * @return {x, y, z, yaw, pitch, roll}
-     */
+
     public static double[] toLevelMap(double x, double y, double z,
                                       double yaw, double pitch, double roll,
                                       double theta, double pivotHeight) {
