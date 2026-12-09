@@ -70,7 +70,9 @@ public class TeleOpSolo extends CommandOpModeEx {
             hub.setBulkCachingMode(LynxModule.BulkCachingMode.AUTO);
         }
 
-        if (!Alliance.isSet()) {
+        if (fixedAlliance() != null) {
+            Alliance.set(fixedAlliance());
+        } else if (!Alliance.isSet()) {
             Alliance.set(Alliance.DEFAULT);
         }
 
@@ -108,7 +110,9 @@ public class TeleOpSolo extends CommandOpModeEx {
     @Override
     public void initLoop() {
         Alliance previous = Alliance.get();
-        Alliance.selectWithGamepad(gamepad1);
+        if (fixedAlliance() == null) {
+            Alliance.selectWithGamepad(gamepad1);
+        }
         // 换了联盟且不是 auto 传来的位姿 → 起点跟着镜像
         if (!poseRestored && Alliance.get() != previous) {
             drive.setPose(startPose());
@@ -116,7 +120,9 @@ public class TeleOpSolo extends CommandOpModeEx {
         follower.update();
 
         Pose p = drive.getPose();
-
+        telemetry.addData("Alliance", "%s%s", Alliance.get(),
+                fixedAlliance() != null ? "（固定）" : "（X 蓝 / B 红）");
+        telemetry.addData("Pose", "(%.2f, %.2f, %.1f°)", p.x(), p.y(), Math.toDegrees(p.heading()));
         telemetry.update();
     }
 
@@ -218,6 +224,12 @@ public class TeleOpSolo extends CommandOpModeEx {
         out.addData("Shot Distance", "%.1f in", aim.getShotDistance());
 
         vision.addTelemetry(out);
+        Pose mt2 = vision.getMt2Pose();
+        if (mt2 != null) {
+            out.addData("LL MT2", "(%.2f, %.2f, %.1f°)", mt2.x(), mt2.y(), Math.toDegrees(mt2.heading()));
+        } else {
+            out.addData("LL MT2", vision.getMt2Status());
+        }
         out.addData("loop_ms", "%.1f", loopMs);
         out.update();
     }
@@ -233,6 +245,11 @@ public class TeleOpSolo extends CommandOpModeEx {
         if (drive != null) {
             drive.stop();
         }
+    }
+
+    /** 子类固定联盟时返回 RED / BLUE；返回 null 表示 init 阶段用手柄选 */
+    protected Alliance fixedAlliance() {
+        return null;
     }
 
     private static Pose startPose() {

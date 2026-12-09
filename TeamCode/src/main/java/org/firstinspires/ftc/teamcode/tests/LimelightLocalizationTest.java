@@ -38,8 +38,8 @@ import org.firstinspires.ftc.teamcode.util.Alliance;
 @Configurable
 public class LimelightLocalizationTest extends LinearOpMode {
 
-    public static double START_X = 55.6;
-    public static double START_Y = 6.7;
+    public static double START_X = 70.75;
+    public static double START_Y = 70.75;
     public static double START_HEADING_DEG = 90.0;
     public static double SLOW_SCALE = 0.35;
 

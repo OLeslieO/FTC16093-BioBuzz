@@ -149,6 +149,7 @@ public class LimelightLocalizer {
         if (limelight == null) return;
 
         switchPipelineIfNeeded();
+        updateMt2(angle);
         LLResult result = readFrame(now);
         if (result == null) {
             deltas.clear();
@@ -270,6 +271,11 @@ public class LimelightLocalizer {
             Alliance owner = hiveOf(f.getFiducialId());
             if (owner == null) {
                 status = "非 HIVE tag: " + f.getFiducialId();
+                return null;
+            }
+            if (LimelightConfig.ONLY_OWN_HIVE && owner != Alliance.get()) {
+                // MT1 已经把这个 tag 算进 botpose 了，只能整帧丢弃；在 pipeline 里设 ID 过滤可从源头避免
+                status = "看到对方 HIVE tag " + f.getFiducialId() + "，整帧忽略";
                 return null;
             }
             if (hive != null && hive != owner) {
@@ -519,6 +525,63 @@ public class LimelightLocalizer {
         if (!Double.isFinite(lastHiveTiltDeg)
                 || Math.abs(lastHiveTiltDeg) <= LimelightConfig.HIGH_TILT_THRESHOLD_DEG) return 0;
         return -Math.sin(Math.toRadians(lastHiveTiltDeg)) > 0 ? 1 : -1;
+    }
+
+    // ---------------- MegaTag2（仅显示，不参与纠偏）----------------
+
+    private Pose mt2Pose;
+    private String mt2Status = "无";
+
+    /**
+     * MT2 需要每帧告诉 Limelight 相机 yaw（FTC 场地坐标，度）。
+     * 相机装在云台上：yaw = 底盘 heading + 云台角。
+     * 注意：MT2 不知道 HIVE 倾斜，且 heading 来自里程计，只能当参考看。
+     */
+    private void updateMt2(double turretAngleRad) {
+        Pose odom = drive.getPose();
+        double baseHeadingFtc = odom.heading() + turretAngleRad
+                - Math.toRadians(LimelightConfig.FTC_TO_PEDRO_ROTATION_DEG);
+        limelight.updateRobotOrientation(Math.toDegrees(HiveMath.normalizeSigned(baseHeadingFtc)));
+
+        mt2Pose = null;
+        LLResult r = limelight.getLatestResult();
+        if (r == null || !r.isValid()) {
+            mt2Status = "没有有效帧";
+            return;
+        }
+        if (LimelightConfig.ONLY_OWN_HIVE && r.getFiducialResults() != null) {
+            for (LLResultTypes.FiducialResult f : r.getFiducialResults()) {
+                if (hiveOf(f.getFiducialId()) != Alliance.get()) {
+                    mt2Status = "看到非本方 tag " + f.getFiducialId() + "，忽略";
+                    return;
+                }
+            }
+        }
+        Pose3D mt2 = r.getBotpose_MT2();
+        if (mt2 == null || mt2.getPosition() == null) {
+            mt2Status = "没有 MT2 输出";
+            return;
+        }
+        Position q = mt2.getPosition().toUnit(DistanceUnit.INCH);
+        if (q.x == 0.0 && q.y == 0.0) {
+            mt2Status = "MT2 全 0";
+            return;
+        }
+        double[] base = HiveMath.ftcToPedro(q.x, q.y, mt2.getOrientation().getYaw(AngleUnit.RADIANS),
+                LimelightConfig.FTC_TO_PEDRO_ROTATION_DEG, FieldConstants.FIELD_SIZE / 2.0);
+        double[] robot = HiveMath.turretBaseToRobot(base[0], base[1], base[2], turretAngleRad,
+                AutoAimConfig.PIVOT_OFFSET_FORWARD_IN, AutoAimConfig.PIVOT_OFFSET_LEFT_IN);
+        mt2Pose = new Pose(robot[0], robot[1], robot[2]);
+        mt2Status = "有效";
+    }
+
+    /** MT2 解出的底盘位姿（Pedro 坐标），无效时为 null */
+    public Pose getMt2Pose() {
+        return mt2Pose;
+    }
+
+    public String getMt2Status() {
+        return mt2Status;
     }
 
     public void addTelemetry(Telemetry t) {

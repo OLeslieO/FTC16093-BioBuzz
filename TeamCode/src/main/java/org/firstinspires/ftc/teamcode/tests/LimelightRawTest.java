@@ -8,12 +8,15 @@ import com.qualcomm.hardware.limelightvision.LLResultTypes;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
 import org.firstinspires.ftc.robotcore.external.navigation.Position;
+import org.firstinspires.ftc.teamcode.subsystem.autoaim.AutoAimConfig;
 import org.firstinspires.ftc.teamcode.subsystem.vision.HiveMath;
 import org.firstinspires.ftc.teamcode.subsystem.vision.LimelightConfig;
 import org.firstinspires.ftc.teamcode.util.Alliance;
@@ -30,12 +33,21 @@ public class LimelightRawTest extends LinearOpMode {
     public static double MANUAL_TURRET_DEG = 0.0;
     public static boolean SHOW_MT2 = false;
     public static int MAX_TAGS_SHOWN = 6;
+    /** true：读云台编码器（启动时云台必须摆在 0°，会清零编码器）；false：用 dpad 手动角度 */
+    public static boolean USE_TURRET_ENCODER = true;
 
     @Override
     public void runOpMode() {
         Telemetry out = new JoinedTelemetry(PanelsTelemetry.INSTANCE.getFtcTelemetry(), telemetry);
         Limelight3A ll = hardwareMap.tryGet(Limelight3A.class, LimelightConfig.LIMELIGHT_NAME);
         int pipeline = LimelightConfig.RED_PIPELINE;
+        DcMotorEx turretEncoder = USE_TURRET_ENCODER
+                ? hardwareMap.tryGet(DcMotorEx.class, AutoAimConfig.ENCODER_NAME) : null;
+        if (turretEncoder != null) {
+            turretEncoder.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+            turretEncoder.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+            turretEncoder.setPower(0.0);
+        }
         if (ll != null) {
             ll.setPollRateHz(LimelightConfig.POLL_RATE_HZ);
             ll.pipelineSwitch(pipeline);
@@ -47,7 +59,9 @@ public class LimelightRawTest extends LinearOpMode {
             out.addData("相机", ll == null
                     ? "未配置，检查 Robot Configuration 里的名字: " + LimelightConfig.LIMELIGHT_NAME
                     : "已找到 " + LimelightConfig.LIMELIGHT_NAME);
-            out.addData("控制", "A 换 pipeline / X 红蓝 / dpad 调云台角 / Y 显示 MT2");
+            out.addData("控制", "A 换 pipeline / X 红蓝 / B 记录参考 / dpad 调手动云台角 / Y 显示 MT2");
+            out.addData("云台角来源", turretEncoder != null
+                    ? "编码器 " + AutoAimConfig.ENCODER_NAME + "（现在把云台摆到 0° 再按开始）" : "dpad 手动");
             if (ll != null) {
                 out.addData("连接", ll.isConnected() ? "已连接" : "未连接");
             }
@@ -58,7 +72,10 @@ public class LimelightRawTest extends LinearOpMode {
             return;
         }
 
-        boolean lastA = false, lastX = false, lastY = false, lastUp = false, lastLeft = false, lastRight = false;
+        boolean lastA = false, lastX = false, lastY = false, lastB = false;
+        boolean lastUp = false, lastLeft = false, lastRight = false;
+        boolean requestReference = false;
+        double[] reference = null; // {底座 x, y, heading(FTC), 云台角}
         double lastFrameTimestamp = Double.NaN;
         long framesInWindow = 0;
         long windowStartNanos = System.nanoTime();
@@ -81,6 +98,8 @@ public class LimelightRawTest extends LinearOpMode {
                     pipeline = Alliance.isRed() ? LimelightConfig.RED_PIPELINE : LimelightConfig.BLUE_PIPELINE;
                     ll.pipelineSwitch(pipeline);
                 }
+                if (gamepad1.b && !lastB) requestReference = true;
+                lastB = gamepad1.b;
                 if (gamepad1.y && !lastY) {
                     SHOW_MT2 = !SHOW_MT2;
                 }
@@ -112,7 +131,9 @@ public class LimelightRawTest extends LinearOpMode {
                 out.addData("Pipeline", "目标 %d  实际 %s", pipeline,
                         result == null ? "无" : String.valueOf(result.getPipelineIndex()));
                 out.addData("Pipeline 类型", "%s  %s", ll.getStatus().getPipelineType(), ll.getStatus().getName());
-                out.addData("联盟 / 云台角", "%s  %.1f°", Alliance.get(), MANUAL_TURRET_DEG);
+                double turretDeg = turretEncoder != null ? turretEncoderDeg(turretEncoder) : MANUAL_TURRET_DEG;
+                out.addData("联盟 / 云台角", "%s  %.1f°（%s）", Alliance.get(), turretDeg,
+                        turretEncoder != null ? "编码器" : "手动");
 
                 if (result == null) {
                     out.addLine("没有 LLResult");
@@ -208,12 +229,30 @@ public class LimelightRawTest extends LinearOpMode {
                         out.addData("云台底座(Pedro)", "(%.2f, %.2f, %.1f°)",
                                 pedro[0], pedro[1], Math.toDegrees(pedro[2]));
                         double[] robot = HiveMath.turretBaseToRobot(pedro[0], pedro[1], pedro[2],
-                                Math.toRadians(MANUAL_TURRET_DEG),
+                                Math.toRadians(turretDeg),
                                 // 离线测试时不知道底盘偏移，按 0 处理，只验证云台角度效果
                                 0.0, 0.0);
                         out.addData("换算后底盘(Pedro)", "(%.2f, %.2f, %.1f°)",
                                 robot[0], robot[1], Math.toDegrees(robot[2]));
-                        out.addData("提示", "dpad 改云台角时，'换算后底盘' 应基本不变");
+                        out.addData("提示", "转云台时 '换算后底盘' 应基本不变；按 B 记录参考后看下面的诊断");
+
+                        if (requestReference) {
+                            reference = new double[]{solve.x, solve.y, solve.heading, turretDeg};
+                            requestReference = false;
+                        }
+                        if (reference != null) {
+                            double dPos = Math.hypot(solve.x - reference[0], solve.y - reference[1]);
+                            double dYaw = Math.toDegrees(HiveMath.normalizeSigned(solve.heading - reference[2]));
+                            double dTurret = turretDeg - reference[3];
+                            out.addData("诊断 底座位移", "%.2f in（应 < 1；大说明 LL Forward/Right 没量到云台转轴）", dPos);
+                            out.addData("诊断 yaw 变化", "botpose %.1f°  云台 %.1f°（应相等）", dYaw, dTurret);
+                            String verdict;
+                            if (Math.abs(dTurret) < 10) verdict = "把云台转 30° 以上再看";
+                            else if (Math.abs(dYaw - dTurret) < 3) verdict = "云台角方向正确";
+                            else if (Math.abs(dYaw + dTurret) < 3) verdict = "云台角方向反了：AutoAimConfig.ENCODER_REVERSED 取反";
+                            else verdict = String.format(Locale.US, "比例不对：实际/编码器 = %.3f，检查 ENCODER_TO_TURRET", dYaw / dTurret);
+                            out.addData("诊断 结论", verdict);
+                        }
                     }
                 }
                 out.update();
@@ -221,5 +260,13 @@ public class LimelightRawTest extends LinearOpMode {
         } finally {
             ll.stop();
         }
+    }
+
+    /** 与 AutoAimSubsystem.getTurretAngle() 同一公式，单位度 */
+    private static double turretEncoderDeg(DcMotorEx encoder) {
+        double motorSign = encoder.getDirection() == DcMotor.Direction.REVERSE ? -1.0 : 1.0;
+        double sign = (AutoAimConfig.ENCODER_REVERSED ? -1.0 : 1.0) * motorSign;
+        return sign * encoder.getCurrentPosition() / AutoAimConfig.ticksPerTurretRev() * 360.0
+                + AutoAimConfig.ZERO_OFFSET_DEG;
     }
 }
