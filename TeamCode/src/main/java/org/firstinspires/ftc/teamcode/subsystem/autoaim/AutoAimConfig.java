@@ -19,7 +19,7 @@ public class AutoAimConfig {
     public static double ENCODER_CPR = 8192.0;
 
     public static double ENCODER_TO_TURRET = 0.569;
-    // servo 3/ turret 4
+    // 舵机→云台齿轮：舵机端 108 齿，云台端 107 齿（旧版是 舵机 3 : 云台 4）
 
     public static double ticksPerTurretRev() {
         return ENCODER_CPR / ENCODER_TO_TURRET;
@@ -27,8 +27,8 @@ public class AutoAimConfig {
 
     public static double ZERO_OFFSET_DEG = 0.0;
 
-    public static double MIN_ANGLE_DEG = -160.0;
-    public static double MAX_ANGLE_DEG = 180.0;
+    public static double MIN_ANGLE_DEG = -175.0;
+    public static double MAX_ANGLE_DEG = 175.0;
 
     public static double LIMIT_MARGIN_DEG = 3.0;
 
@@ -38,7 +38,12 @@ public class AutoAimConfig {
     public static double YAW_TRIM_DEG = 0.0;
 
 
-    public static double TURRET_DEG_PER_POS = 403;
+    /**
+     * 舵机位置每变化 1.0，云台转多少度。
+     * Axon 舵机行程设为 350°（PWM 500~2500us），齿轮 舵机 108 : 云台 107
+     * → 350 × 108/107 ≈ 353.3。按规格推算，上车后用 TurretPositionServoTest MODE 4 标定。
+     */
+    public static double TURRET_DEG_PER_POS = 353.3;
     public static double CENTER_POS = 0.5;
 
     public static double PWM_MIN_US = 500.0;

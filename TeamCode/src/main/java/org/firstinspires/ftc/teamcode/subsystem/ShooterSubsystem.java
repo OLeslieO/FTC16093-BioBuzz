@@ -5,6 +5,7 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
 import com.seattlesolvers.solverslib.command.SubsystemBase;
@@ -24,6 +25,9 @@ public class ShooterSubsystem extends SubsystemBase {
 
     public static String SHOOTER_UP_NAME = "shooterUp";
     public static String SHOOTER_DOWN_NAME = "shooterDown";
+    public static String HOOD_NAME = "hood";
+
+    public static double HOOD_POSITION = 0.37;
 
     public static double ACCELERATE_VEL = 1160;
     public static double IDLE_VEL = 800.0;
@@ -45,17 +49,18 @@ public class ShooterSubsystem extends SubsystemBase {
 
     // PIDF controller
     public static boolean USE_PID = true;
-    public static double VELOCITY_P = 0.0065;
+    public static double VELOCITY_P = 0.006;
     public static double VELOCITY_I = 0;
     public static double VELOCITY_D = 0;
     public static boolean USE_F = true;
-    public static double VELOCITY_F = 0.00048;
+    public static double VELOCITY_F = 0.00043;
 
     public static double RESET_THRESHOLD = 100;
     public static double READY_TOLERANCE = 60;
 
     private final DcMotorEx shooterUp;
     private final DcMotorEx shooterDown;
+    private final Servo hood;
     private final ElapsedTime loopTimer = new ElapsedTime();
 
     private State state = State.ACCELERATE;
@@ -83,6 +88,8 @@ public class ShooterSubsystem extends SubsystemBase {
         shooterDown.setDirection(DcMotorSimple.Direction.REVERSE);
         shooterDown.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         shooterDown.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        hood = hardwareMap.get(Servo.class, HOOD_NAME);
+        hood.setPosition(Range.clip(HOOD_POSITION, 0.0, 1.0));
         usingPid = USE_PID;
         usingF = USE_F;
         shooterUp.setMode(runMode());
@@ -205,12 +212,17 @@ public class ShooterSubsystem extends SubsystemBase {
         return dTerm;
     }
 
+    public double getHoodPosition() {
+        return hood.getPosition();
+    }
+
     public boolean isReady() {
         return commandedVel > 0 && Math.abs(commandedVel - measuredVel) < READY_TOLERANCE;
     }
 
     @Override
     public void periodic() {
+        hood.setPosition(Range.clip(HOOD_POSITION, 0.0, 1.0));
         updateControlMode();
         measuredVel = shooterUp.getVelocity();
 
@@ -237,7 +249,6 @@ public class ShooterSubsystem extends SubsystemBase {
             return;
         }
         if (usingF != USE_F) {
-            // 积分是按旧前馈积出来的，重新开始
             usingF = USE_F;
             resetController();
         }

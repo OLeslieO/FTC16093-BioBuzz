@@ -21,16 +21,17 @@ import java.util.List;
 @Configurable
 public class ShooterPIDFTest extends LinearOpMode {
     // ticks/s
-    public static double SHOOT_VEL = 1760;
+    public static double SHOOT_VEL = 1620;
     public static double IDLE_VEL = 1000;
     public static boolean USE_PID = true;
-    public static double VELOCITY_P = 0.006;
+    public static double VELOCITY_P = 0.0064;
     public static double VELOCITY_I = 0;
     public static double VELOCITY_D = 0;
     public static boolean USE_F = true;
-    public static double VELOCITY_F = 0.0004;
+    public static double VELOCITY_F = 0.00043;
     public static double AT_SPEED_TOLERANCE = 60;
     public static double READY_TO_SHOOT_TOLERANCE = 60;
+    public static double HOOD_POSITION = ShooterSubsystem.HOOD_POSITION;
 
     private final TelemetryManager panelsTelemetry = PanelsTelemetry.INSTANCE.getTelemetry();
 
@@ -45,6 +46,8 @@ public class ShooterPIDFTest extends LinearOpMode {
                 hardwareMap.get(DcMotorEx.class, ShooterSubsystem.SHOOTER_UP_NAME),
                 hardwareMap.get(DcMotorEx.class, ShooterSubsystem.SHOOTER_DOWN_NAME));
         Servo gate = hardwareMap.get(Servo.class, GateSubsystem.GATE_NAME);
+        Servo hood = hardwareMap.get(Servo.class, ShooterSubsystem.HOOD_NAME);
+        hood.setPosition(Math.max(0.0, Math.min(1.0, HOOD_POSITION)));
         DcMotorEx intake = hardwareMap.get(DcMotorEx.class, "intake");
         DcMotorEx preShooter = hardwareMap.get(DcMotorEx.class, "preShooter");
         intake.setDirection(DcMotorSimple.Direction.FORWARD);
@@ -70,8 +73,12 @@ public class ShooterPIDFTest extends LinearOpMode {
                     ? GateSubsystem.SHOOT_POSITION
                     : GateSubsystem.STOP_POSITION);
 
+            double hoodPos = Math.max(0.0, Math.min(1.0, HOOD_POSITION));
+            hood.setPosition(hoodPos);
+
             panelsTelemetry.addData("Mode", USE_PID ? (USE_F ? "PID+F" : "PID") : "Hub velocity");
             panelsTelemetry.addData("Target Velocity", target);
+            panelsTelemetry.addData("Hood Position", hoodPos);
             shooter.addTelemetry(panelsTelemetry, "Shooter");
             panelsTelemetry.update(telemetry);
         }

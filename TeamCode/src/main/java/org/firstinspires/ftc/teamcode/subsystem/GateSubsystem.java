@@ -17,8 +17,8 @@ public class GateSubsystem extends SubsystemBase {
 
     public static String GATE_NAME = "gate";
 
-    public static double SHOOT_POSITION = 0.15;
-    public static double STOP_POSITION = 0;
+    public static double SHOOT_POSITION = 0;
+    public static double STOP_POSITION = 0.26;
 
     private final Servo gate;
 
