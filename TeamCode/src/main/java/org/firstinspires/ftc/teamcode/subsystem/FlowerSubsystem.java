@@ -20,8 +20,8 @@ public class FlowerSubsystem extends SubsystemBase {
 
     public static double R_RETRACTED_POSITION = 0.0;
     public static double R_EXTENDED_POSITION = 0.35;
-    public static double L_RETRACTED_POSITION = 0.0;
-    public static double L_EXTENDED_POSITION = 0.67;
+    public static double L_RETRACTED_POSITION = 1;
+    public static double L_EXTENDED_POSITION = 0.3;
 
     private final Servo flowerR;
     private final Servo flowerL;

@@ -81,11 +81,11 @@ public class ShooterSubsystem extends SubsystemBase {
 
     public ShooterSubsystem(HardwareMap hardwareMap) {
         shooterL = hardwareMap.get(DcMotorEx.class, SHOOTER_L_NAME);
-        shooterL.setDirection(DcMotorSimple.Direction.REVERSE);
+        shooterL.setDirection(DcMotorSimple.Direction.FORWARD);
         shooterL.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         shooterL.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         shooterR = hardwareMap.get(DcMotorEx.class, SHOOTER_R_NAME);
-        shooterR.setDirection(DcMotorSimple.Direction.FORWARD);
+        shooterR.setDirection(DcMotorSimple.Direction.REVERSE);
         shooterR.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         shooterR.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         hood = hardwareMap.get(Servo.class, HOOD_NAME);

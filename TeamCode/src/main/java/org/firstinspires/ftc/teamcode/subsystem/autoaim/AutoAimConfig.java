@@ -26,10 +26,10 @@ public class AutoAimConfig {
 
     public static double ZERO_OFFSET_DEG = 0.0;
 
-    public static double MIN_ANGLE_DEG = -175.0;
-    public static double MAX_ANGLE_DEG = 175.0;
+    public static double MIN_ANGLE_DEG = -177.0;
+    public static double MAX_ANGLE_DEG = 178.0;
 
-    public static double LIMIT_MARGIN_DEG = 3.0;
+    public static double LIMIT_MARGIN_DEG = 1.0;
 
     public static double PIVOT_OFFSET_FORWARD_IN = 0.0;
     public static double PIVOT_OFFSET_LEFT_IN = 0.0;
@@ -39,7 +39,7 @@ public class AutoAimConfig {
 
     /**齿轮比 舵机 108 : 云台 107
      */
-    public static double TURRET_DEG_PER_POS = 353.3;
+    public static double TURRET_DEG_PER_POS = 358.3;
     public static double CENTER_POS = 0.5;
 
     public static double PWM_MIN_US = 500.0;
