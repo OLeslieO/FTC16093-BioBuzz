@@ -23,11 +23,11 @@ public class ShooterSubsystem extends SubsystemBase {
         CUSTOM
     }
 
-    public static String SHOOTER_UP_NAME = "shooterUp";
-    public static String SHOOTER_DOWN_NAME = "shooterDown";
+    public static String SHOOTER_L_NAME = "shooterL";
+    public static String SHOOTER_R_NAME = "shooterR";
     public static String HOOD_NAME = "hood";
 
-    public static double HOOD_POSITION = 0.37;
+    public static double HOOD_POSITION = 0.48;
 
     public static double ACCELERATE_VEL = 1160;
     public static double IDLE_VEL = 800.0;
@@ -38,7 +38,7 @@ public class ShooterSubsystem extends SubsystemBase {
      * PIDF: p=0.0064, i=0, d=0, f=0.00048：
      *   (55.6, 22.76) -> 1090，(55.43, 14.76) -> 1110，(32.17, 20.28) -> 1150，
      *   (55.6, 6.7) -> 1160，(35.43, 9.06) -> 1180，(82.64, 8.07) -> 1210。
-     * 距离 =  (RED_AIM_X, RED_AIM_Y) = (57.7, 53)：
+     * 标定时使用的目标坐标为 (57.7, 53)，对应距离：
      *   30.31，38.31，41.50，46.35，49.26，51.39。
      */
     public static double[] SHOT_DIST_IN = {30.31, 38.31, 41.50, 46.35, 49.26, 51.39};
@@ -49,17 +49,17 @@ public class ShooterSubsystem extends SubsystemBase {
 
     // PIDF controller
     public static boolean USE_PID = true;
-    public static double VELOCITY_P = 0.006;
+    public static double VELOCITY_P = 0.0079;
     public static double VELOCITY_I = 0;
     public static double VELOCITY_D = 0;
     public static boolean USE_F = true;
-    public static double VELOCITY_F = 0.00043;
+    public static double VELOCITY_F = 0.0004;
 
     public static double RESET_THRESHOLD = 100;
     public static double READY_TOLERANCE = 60;
 
-    private final DcMotorEx shooterUp;
-    private final DcMotorEx shooterDown;
+    private final DcMotorEx shooterL;
+    private final DcMotorEx shooterR;
     private final Servo hood;
     private final ElapsedTime loopTimer = new ElapsedTime();
 
@@ -80,20 +80,20 @@ public class ShooterSubsystem extends SubsystemBase {
     private double error, feedforward, pTerm, iTerm, dTerm, output;
 
     public ShooterSubsystem(HardwareMap hardwareMap) {
-        shooterUp = hardwareMap.get(DcMotorEx.class, SHOOTER_UP_NAME);
-        shooterUp.setDirection(DcMotorSimple.Direction.FORWARD);
-        shooterUp.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
-        shooterUp.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        shooterDown = hardwareMap.get(DcMotorEx.class, SHOOTER_DOWN_NAME);
-        shooterDown.setDirection(DcMotorSimple.Direction.REVERSE);
-        shooterDown.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
-        shooterDown.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        shooterL = hardwareMap.get(DcMotorEx.class, SHOOTER_L_NAME);
+        shooterL.setDirection(DcMotorSimple.Direction.REVERSE);
+        shooterL.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        shooterL.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        shooterR = hardwareMap.get(DcMotorEx.class, SHOOTER_R_NAME);
+        shooterR.setDirection(DcMotorSimple.Direction.FORWARD);
+        shooterR.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        shooterR.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         hood = hardwareMap.get(Servo.class, HOOD_NAME);
         hood.setPosition(Range.clip(HOOD_POSITION, 0.0, 1.0));
         usingPid = USE_PID;
         usingF = USE_F;
-        shooterUp.setMode(runMode());
-        shooterDown.setMode(runMode());
+        shooterL.setMode(runMode());
+        shooterR.setMode(runMode());
         stopMotor();
     }
 
@@ -224,7 +224,7 @@ public class ShooterSubsystem extends SubsystemBase {
     public void periodic() {
         hood.setPosition(Range.clip(HOOD_POSITION, 0.0, 1.0));
         updateControlMode();
-        measuredVel = shooterUp.getVelocity();
+        measuredVel = shooterL.getVelocity();
 
         double target = getTargetVelocity();
         if (target <= 0) {
@@ -245,7 +245,7 @@ public class ShooterSubsystem extends SubsystemBase {
 
         if (!usingPid) {
             error = commandedVel - measuredVel;
-            shooterUp.setVelocity(commandedVel);
+            shooterL.setVelocity(commandedVel);
             return;
         }
         if (usingF != USE_F) {
@@ -277,8 +277,8 @@ public class ShooterSubsystem extends SubsystemBase {
         previousError = error;
         hasPreviousError = true;
 
-        shooterUp.setPower(output);
-        shooterDown.setPower(output);
+        shooterL.setPower(output);
+        shooterR.setPower(output);
     }
 
     private DcMotor.RunMode runMode() {
@@ -287,11 +287,11 @@ public class ShooterSubsystem extends SubsystemBase {
 
     private void stopMotor() {
         if (usingPid) {
-            shooterUp.setPower(0.0);
-            shooterDown.setPower(0.0);
+            shooterL.setPower(0.0);
+            shooterR.setPower(0.0);
         } else {
-            shooterUp.setVelocity(0.0);
-            shooterDown.setVelocity(0.0);
+            shooterL.setVelocity(0.0);
+            shooterR.setVelocity(0.0);
         }
         commandedVel = 0.0;
         feedforward = pTerm = iTerm = dTerm = output = 0.0;
@@ -304,8 +304,8 @@ public class ShooterSubsystem extends SubsystemBase {
         }
         stopMotor();
         usingPid = USE_PID;
-        shooterUp.setMode(runMode());
-        shooterDown.setMode(runMode());
+        shooterL.setMode(runMode());
+        shooterR.setMode(runMode());
         resetController();
     }
 

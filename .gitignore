@@ -37,3 +37,4 @@ google-services.json
 # Android Profiling
 *.hprof
 /doc
+VISION.zh-CN.md

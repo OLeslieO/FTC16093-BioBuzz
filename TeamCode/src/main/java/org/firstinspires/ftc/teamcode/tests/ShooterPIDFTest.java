@@ -43,13 +43,13 @@ public class ShooterPIDFTest extends LinearOpMode {
         }
 
         FlywheelController shooter = new FlywheelController(
-                hardwareMap.get(DcMotorEx.class, ShooterSubsystem.SHOOTER_UP_NAME),
-                hardwareMap.get(DcMotorEx.class, ShooterSubsystem.SHOOTER_DOWN_NAME));
+                hardwareMap.get(DcMotorEx.class, ShooterSubsystem.SHOOTER_L_NAME),
+                hardwareMap.get(DcMotorEx.class, ShooterSubsystem.SHOOTER_R_NAME));
         Servo gate = hardwareMap.get(Servo.class, GateSubsystem.GATE_NAME);
         Servo hood = hardwareMap.get(Servo.class, ShooterSubsystem.HOOD_NAME);
         hood.setPosition(Math.max(0.0, Math.min(1.0, HOOD_POSITION)));
         DcMotorEx intake = hardwareMap.get(DcMotorEx.class, "intake");
-        DcMotorEx preShooter = hardwareMap.get(DcMotorEx.class, "preShooter");
+        DcMotorEx preShooter = hardwareMap.get(DcMotorEx.class, "preshooter");
         intake.setDirection(DcMotorSimple.Direction.FORWARD);
         preShooter.setDirection(DcMotorSimple.Direction.FORWARD);
 
@@ -89,8 +89,8 @@ public class ShooterPIDFTest extends LinearOpMode {
     }
 
     private static class FlywheelController {
-        private final DcMotorEx up;
-        private final DcMotorEx down;
+        private final DcMotorEx shooterL;
+        private final DcMotorEx shooterR;
         private final ElapsedTime loopTimer = new ElapsedTime();
         private double commandedVel;
         private double measuredVel, upVel, downVel;
@@ -101,14 +101,14 @@ public class ShooterPIDFTest extends LinearOpMode {
         private boolean usingF;
         private double error, feedforward, pTerm, iTerm, dTerm, output;
 
-        FlywheelController(DcMotorEx up, DcMotorEx down) {
-            this.up = up;
-            this.down = down;
+        FlywheelController(DcMotorEx shooterL, DcMotorEx shooterR) {
+            this.shooterL = shooterL;
+            this.shooterR = shooterR;
             usingPid = USE_PID;
             usingF = USE_F;
-            up.setDirection(DcMotorSimple.Direction.FORWARD);
-            down.setDirection(DcMotorSimple.Direction.REVERSE);
-            for (DcMotorEx m : new DcMotorEx[]{up, down}) {
+            shooterL.setDirection(DcMotorSimple.Direction.REVERSE);
+            shooterR.setDirection(DcMotorSimple.Direction.FORWARD);
+            for (DcMotorEx m : new DcMotorEx[]{shooterL, shooterR}) {
                 m.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
                 m.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
                 m.setMode(runMode());
@@ -117,19 +117,19 @@ public class ShooterPIDFTest extends LinearOpMode {
         }
 
         private void readVelocity() {
-            upVel = up.getVelocity();
-            downVel = down.getVelocity();
+            upVel = shooterL.getVelocity();
+            downVel = shooterR.getVelocity();
             measuredVel = (upVel + downVel) / 2.0;
         }
 
         private void setPower(double power) {
-            up.setPower(power);
-            down.setPower(power);
+            shooterL.setPower(power);
+            shooterR.setPower(power);
         }
 
         private void setMotorVelocity(double velocity) {
-            up.setVelocity(velocity);
-            down.setVelocity(velocity);
+            shooterL.setVelocity(velocity);
+            shooterR.setVelocity(velocity);
         }
 
         private DcMotor.RunMode runMode() {
@@ -214,8 +214,8 @@ public class ShooterPIDFTest extends LinearOpMode {
                 setMotorVelocity(0.0);
             }
             usingPid = USE_PID;
-            up.setMode(runMode());
-            down.setMode(runMode());
+            shooterL.setMode(runMode());
+            shooterR.setMode(runMode());
             resetController();
         }
 
@@ -241,8 +241,8 @@ public class ShooterPIDFTest extends LinearOpMode {
             t.addData(name + " Down Velocity", downVel);
             t.addData(name + " Error", error);
             t.addData(name + " Output", output);
-            t.addData(name + " Up Power", up.getPower());
-            t.addData(name + " Down Power", down.getPower());
+            t.addData(name + " Up Power", shooterL.getPower());
+            t.addData(name + " Down Power", shooterR.getPower());
         }
     }
 }

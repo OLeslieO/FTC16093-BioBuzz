@@ -79,7 +79,7 @@ public abstract class AutoCommandBase extends CommandOpModeEx {
         aim = new AutoAimSubsystem(hardwareMap, out, follower::pose, follower::velocity, true);
         shooter.setDistanceSupplier(() -> aim.isEnabled() && aim.getShotDistance() > 0
                 ? aim.getShotDistance()
-                : Alliance.get().distanceToAim(follower.pose()));
+                : FieldConstants.distanceToAim(follower.pose()));
 
         onInit();
     }

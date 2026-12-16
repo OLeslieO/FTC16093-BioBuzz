@@ -17,21 +17,13 @@ import org.firstinspires.ftc.teamcode.opmodes.AutoCommandBase;
 @Configurable
 public class Full2TipV666 extends AutoCommandBase {
 
-    /** 开局 shooter 加速多久再开门（毫秒）。 */
     public static double SPIN_UP_MS = 1700;
-    /** 开局预装球开门时间（毫秒）。 */
     public static double PRELOAD_GATE_MS = 1300;
-    /** 装填区停留时间（毫秒）。 */
     public static double LOAD_BOT_MS = 600;
-    /** 上方一排吸球停留时间（毫秒）。 */
     public static double FLOWER_TOP_MS = 1000;
-    /** flower 伸出后等多久再往前开（毫秒）。 */
     public static double FLOWER_DOWN_MS = 400;
-    /** 中间一排吸球停留时间（毫秒）。 */
     public static double FLOWER_MID_MS = 400;
-    /** 到射球点后稳定多久再开门（毫秒）。 */
     public static double SETTLE_MS = 300;
-    /** 每次到 SHOOT_TOP 的开门时间（毫秒）。 */
     public static double SHOOT_GATE_MS = 1400;
 
     @Override
@@ -47,7 +39,6 @@ public class Full2TipV666 extends AutoCommandBase {
                 shoot(PRELOAD_GATE_MS),
                 intake(),
 
-                // 下方
                 follow(startToPrepbot2()),
                 follow(prepbot2ToLoadbot2()),
                 waitMs(LOAD_BOT_MS),
@@ -57,7 +48,6 @@ public class Full2TipV666 extends AutoCommandBase {
                 shoot(SHOOT_GATE_MS),
                 intake(),
 
-                // 上方一排
                 flowerDown(),
                 follow(shoottop2ToFlowertop()),
                 follow(FlowertopToFlowertopshake()),
@@ -75,7 +65,6 @@ public class Full2TipV666 extends AutoCommandBase {
                 waitMs(SETTLE_MS),
                 shoot(SHOOT_GATE_MS),
 
-                // 中间一排
                 follow(shoottop2ToPrepmid()),
                 intake(),
                 flowerDown(),
@@ -102,7 +91,6 @@ public class Full2TipV666 extends AutoCommandBase {
 
 
 
-    /** 射球点：直接用 Full2Tip 的 SHOOT_TOP。 */
     private Pose shootTop() {
         return SHOOT_TOP.pose();
     }

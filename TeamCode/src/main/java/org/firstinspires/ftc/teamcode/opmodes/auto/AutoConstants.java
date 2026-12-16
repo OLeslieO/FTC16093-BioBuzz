@@ -29,9 +29,8 @@ public class AutoConstants {
 
     private static final PoseFactory POSE = PoseFactory.degrees();
 
-    // ================= 起点 =================
 
-    /** 起点（下方）。 */
+    /** 起点（下方） */
     public static FieldPoint START_BOT_VER = new FieldPoint(55.6255, 6.6967, 90);
     public static FieldPoint START_BOT_STRAFE = new FieldPoint(54.13,6.65,180);
 

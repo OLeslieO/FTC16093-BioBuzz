@@ -20,14 +20,9 @@ import org.firstinspires.ftc.teamcode.subsystem.TransferSubsystem;
 import org.firstinspires.ftc.teamcode.subsystem.autoaim.AutoAimConfig;
 import org.firstinspires.ftc.teamcode.subsystem.autoaim.AutoAimSubsystem;
 import org.firstinspires.ftc.teamcode.subsystem.autoaim.TurretAimCalculator;
-import org.firstinspires.ftc.teamcode.util.Alliance;
 import org.firstinspires.ftc.teamcode.util.FieldConstants;
 
-
-/**
- * 底盘自瞄版：炮塔固定在 TURRET_FIXED_DEG，由底盘 heading PID（PPDriveSubsystem.headingLock）转向瞄准点。
- * 右摇杆有输入时临时切回手动转向，松开后自动重新锁定。B 键开/关底盘自瞄。
- */
+//底盘自瞄
 @TeleOp(name = "TeleOp Solo 093", group = "main")
 @Configurable
 public class TeleOpSolo093 extends CommandOpModeEx {
@@ -48,12 +43,9 @@ public class TeleOpSolo093 extends CommandOpModeEx {
     public static double TURRET_NUDGE_DEG = 5.0;
     public static double SHOOTER_VEL = 1120;
 
-    // 底盘自瞄
-    /** 底盘自瞄时炮塔固定的角度（相对车头，逆时针为正）。 */
+
     public static double TURRET_FIXED_DEG = 0.0;
-    /** 右摇杆超过这个值就临时让给手动转向。 */
     public static double TURN_OVERRIDE_THRESHOLD = 0.15;
-    /** 朝向误差在此以内算瞄准完成。 */
     public static double AIM_TOLERANCE_DEG = 2.0;
     public static boolean CHASSIS_AIM_DEFAULT_ON = true;
 
@@ -66,7 +58,6 @@ public class TeleOpSolo093 extends CommandOpModeEx {
     private GateSubsystem gate;
     private FlowerSubsystem flower;
 
-    private boolean poseRestored = false;
     private boolean chassisAim = true;
     private double aimHeading = 0.0;
     private double aimError = 0.0;
@@ -83,14 +74,10 @@ public class TeleOpSolo093 extends CommandOpModeEx {
             hub.setBulkCachingMode(LynxModule.BulkCachingMode.AUTO);
         }
 
-        if (!Alliance.isSet()) {
-            Alliance.set(Alliance.DEFAULT);
-        }
-
         follower = Constants.create(hardwareMap);
         drive = new PPDriveSubsystem(follower, out);
         drive.setRobotCentric(true);
-        poseRestored = drive.restorePose();
+        boolean poseRestored = drive.restorePose();
         if (!poseRestored) {
             drive.setPose(startPose());
         }
@@ -105,9 +92,8 @@ public class TeleOpSolo093 extends CommandOpModeEx {
         flower.retract();
         register(shooter, transfer, gate, flower);
 
-        // 只用来把炮塔固定住，不再做炮塔自瞄
         aim = new AutoAimSubsystem(hardwareMap, out, drive::getPose, drive::getVelocity, !poseRestored);
-        shooter.setDistanceSupplier(() -> Alliance.get().distanceToAim(pivotPose(drive.getPose())));
+        shooter.setDistanceSupplier(() -> FieldConstants.distanceToAim(pivotPose(drive.getPose())));
     }
 
     @Override
@@ -116,12 +102,6 @@ public class TeleOpSolo093 extends CommandOpModeEx {
 
     @Override
     public void initLoop() {
-        Alliance previous = Alliance.get();
-        Alliance.selectWithGamepad(gamepad1);
-
-        if (!poseRestored && Alliance.get() != previous) {
-            drive.setPose(startPose());
-        }
         follower.update();
 
         telemetry.update();
@@ -143,7 +123,6 @@ public class TeleOpSolo093 extends CommandOpModeEx {
         double loopMs = (now - lastTime) * 1000.0;
         lastTime = now;
 
-        // dpad 左右微调瞄准偏角（现在作用在底盘朝向上）
         if (gamepad1.dpad_right && !lastDpadRight) {
             AutoAimConfig.YAW_TRIM_DEG -= TURRET_NUDGE_DEG;
         }
@@ -171,7 +150,7 @@ public class TeleOpSolo093 extends CommandOpModeEx {
 
         double forward = -gamepad1.left_stick_y;
         double strafe = -gamepad1.left_stick_x;
-        double turn = -gamepad1.right_stick_x; // PPDrive：+turn = 逆时针
+        double turn = -gamepad1.right_stick_x;
 
         FieldConstants.updateAimPointForY(drive.getPose().y());
         aimHeading = computeAimHeading(drive.getPose());
@@ -215,7 +194,7 @@ public class TeleOpSolo093 extends CommandOpModeEx {
         }
 
         drive.update();
-        aim.holdAngle(Math.toRadians(TURRET_FIXED_DEG)); // 支持 Panels 实时调整
+        aim.holdAngle(Math.toRadians(TURRET_FIXED_DEG));
         aim.update();
         super.run();
 
@@ -223,11 +202,11 @@ public class TeleOpSolo093 extends CommandOpModeEx {
         out.addData("Aim Heading", "%.1f°", Math.toDegrees(aimHeading));
         out.addData("Aim Error", "%.1f°", Math.toDegrees(aimError));
         out.addData("Aim Point", "#%d (%.1f, %.1f)", FieldConstants.AIM_POINT_INDEX,
-                Alliance.get().getAimX(), Alliance.get().getAimY());
+                FieldConstants.getAimX(), FieldConstants.getAimY());
         out.addData("Shooter", "%s  %.0f / %.0f", shooter.getState(),
                 shooter.getVelocity(), shooter.getTargetVelocity());
         out.addData("Shot Distance", "%.1f in",
-                Alliance.get().distanceToAim(pivotPose(drive.getPose())));
+                FieldConstants.distanceToAim(pivotPose(drive.getPose())));
         out.addData("loop_ms", "%.1f", loopMs);
         out.update();
     }
@@ -242,17 +221,14 @@ public class TeleOpSolo093 extends CommandOpModeEx {
         }
     }
 
-    /**
-     * 让 (底盘朝向 + 炮塔固定角) 指向瞄准点的底盘朝向。
-     * 炮塔轴可能偏离车体中心，轴的位置又取决于朝向，所以迭代几次收敛。
-     */
+
     private static double computeAimHeading(Pose robot) {
         double turretOffset = Math.toRadians(TURRET_FIXED_DEG);
         double trim = Math.toRadians(AutoAimConfig.YAW_TRIM_DEG);
         double heading = robot.heading();
         for (int i = 0; i < 3; i++) {
             Pose pivot = pivotPose(new Pose(robot.x(), robot.y(), heading));
-            double fieldAngle = Alliance.get().aimHeadingTo(pivot) + trim;
+            double fieldAngle = FieldConstants.aimHeadingTo(pivot) + trim;
             heading = fieldAngle - turretOffset;
         }
         return Angle.normalizeSigned(heading);
@@ -264,12 +240,10 @@ public class TeleOpSolo093 extends CommandOpModeEx {
     }
 
     private static Pose startPose() {
-        Pose red = new Pose(START_X, START_Y, Math.toRadians(START_HEADING_DEG));
-        return Alliance.get().fromRed(red);
+        return new Pose(START_X, START_Y, Math.toRadians(START_HEADING_DEG));
     }
 
     private static Pose resetPose() {
-        Pose red = new Pose(RESET_X, RESET_Y, Math.toRadians(RESET_HEADING_DEG));
-        return Alliance.get().fromRed(red);
+        return new Pose(RESET_X, RESET_Y, Math.toRadians(RESET_HEADING_DEG));
     }
 }

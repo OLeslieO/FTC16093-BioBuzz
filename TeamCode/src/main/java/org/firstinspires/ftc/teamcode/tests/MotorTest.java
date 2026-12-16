@@ -29,8 +29,8 @@ public class MotorTest extends LinearOpMode {
     public static boolean set_position_mode = false;
     // Set dualMotor and motor names before pressing INIT.
     public static boolean dualMotor = false;
-    public static String motor_name_0 = "shooterUp";
-    public static String motor_name_1 = "shooterDown";
+    public static String motor_name_0 = "shooterR";
+    public static String motor_name_1 = "shooterL";
 
     @Override
     public void runOpMode() {

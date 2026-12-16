@@ -13,14 +13,11 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 
 import org.firstinspires.ftc.teamcode.opmodes.AutoCommandBase;
 
-// 上方起步，原地射预装球，然后停车
 @Autonomous(name = "TopPreloadPark", group = "main")
 @Configurable
 public class TopPreloadPark extends AutoCommandBase {
 
-    /** 开局 shooter 加速多久再开门（毫秒）。 */
     public static double SPIN_UP_MS = 1000;
-    /** 预装球开门时间（毫秒）。 */
     public static double PRELOAD_GATE_MS = 1000;
 
     @Override

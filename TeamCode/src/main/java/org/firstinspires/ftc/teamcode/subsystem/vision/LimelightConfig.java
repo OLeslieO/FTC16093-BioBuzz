@@ -40,7 +40,6 @@ public class LimelightConfig {
 
     public static boolean APPLY_IN_TELEOP = false;
 
-    /** true：只用本联盟 HIVE 的 tag（红 30-37 / 蓝 38-45），看到对方 tag 的帧整帧丢弃 */
     public static boolean ONLY_OWN_HIVE = true;
 
     private LimelightConfig() {

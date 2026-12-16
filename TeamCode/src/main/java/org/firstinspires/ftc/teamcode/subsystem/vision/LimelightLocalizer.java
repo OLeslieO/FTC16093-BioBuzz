@@ -433,7 +433,7 @@ public class LimelightLocalizer {
     }
 
     private static double aimDifferenceDeg(Pose odom, Pose vision) {
-        Pose aim = Alliance.get().getAimPose();
+        Pose aim = FieldConstants.getAimPose();
         Pose a = TurretAimCalculator.pivotPose(odom,
                 AutoAimConfig.PIVOT_OFFSET_FORWARD_IN, AutoAimConfig.PIVOT_OFFSET_LEFT_IN);
         Pose b = TurretAimCalculator.pivotPose(vision,
