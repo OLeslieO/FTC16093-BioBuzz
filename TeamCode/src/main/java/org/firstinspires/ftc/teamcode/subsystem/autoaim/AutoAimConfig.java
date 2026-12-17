@@ -26,7 +26,7 @@ public class AutoAimConfig {
 
     public static double ZERO_OFFSET_DEG = 0.0;
 
-    public static double MIN_ANGLE_DEG = -177.0;
+    public static double MIN_ANGLE_DEG = -176.0;
     public static double MAX_ANGLE_DEG = 178.0;
 
     public static double LIMIT_MARGIN_DEG = 1.0;

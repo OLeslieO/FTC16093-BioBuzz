@@ -25,7 +25,7 @@ import org.firstinspires.ftc.teamcode.util.FieldConstants;
 @Configurable
 public class TeleOpSolo extends CommandOpModeEx {
 
-    public static double START_X = 55.6;
+    public static double START_X = 54.9;
     public static double START_Y = 6.7;
     public static double START_HEADING_DEG = 90.0;
 

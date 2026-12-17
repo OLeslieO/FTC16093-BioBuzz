@@ -21,14 +21,14 @@ import java.util.List;
 @Configurable
 public class ShooterPIDFTest extends LinearOpMode {
     // ticks/s
-    public static double SHOOT_VEL = 1620;
+    public static double SHOOT_VEL = 1650;
     public static double IDLE_VEL = 1000;
     public static boolean USE_PID = true;
-    public static double VELOCITY_P = 0.0064;
+    public static double VELOCITY_P = 0.007;
     public static double VELOCITY_I = 0;
     public static double VELOCITY_D = 0;
     public static boolean USE_F = true;
-    public static double VELOCITY_F = 0.00043;
+    public static double VELOCITY_F = 0.0004;
     public static double AT_SPEED_TOLERANCE = 60;
     public static double READY_TO_SHOOT_TOLERANCE = 60;
     public static double HOOD_POSITION = ShooterSubsystem.HOOD_POSITION;
@@ -106,8 +106,8 @@ public class ShooterPIDFTest extends LinearOpMode {
             this.shooterR = shooterR;
             usingPid = USE_PID;
             usingF = USE_F;
-            shooterL.setDirection(DcMotorSimple.Direction.REVERSE);
-            shooterR.setDirection(DcMotorSimple.Direction.FORWARD);
+            shooterL.setDirection(DcMotorSimple.Direction.FORWARD);
+            shooterR.setDirection(DcMotorSimple.Direction.REVERSE);
             for (DcMotorEx m : new DcMotorEx[]{shooterL, shooterR}) {
                 m.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
                 m.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);

@@ -27,7 +27,7 @@ public class ShooterSubsystem extends SubsystemBase {
     public static String SHOOTER_R_NAME = "shooterR";
     public static String HOOD_NAME = "hood";
 
-    public static double HOOD_POSITION = 0.48;
+    public static double HOOD_POSITION = 0.4;
 
     public static double ACCELERATE_VEL = 1160;
     public static double IDLE_VEL = 800.0;
