@@ -11,9 +11,9 @@ public class FieldConstants {
 
     public static final double MIRROR_X = FIELD_SIZE / 2.0;
 
-    public static double AIM_X = 61.8;
+    public static double AIM_X = 58;
     public static double AIM_Y = 53.0;
-    public static double AIM_X_1 = 58.5;
+    public static double AIM_X_1 = 58;
     public static double AIM_Y_1 = 87;
 
 

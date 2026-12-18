@@ -18,6 +18,7 @@ import org.firstinspires.ftc.teamcode.subsystem.ShooterSubsystem;
 import org.firstinspires.ftc.teamcode.subsystem.TransferSubsystem;
 import org.firstinspires.ftc.teamcode.subsystem.autoaim.AutoAimConfig;
 import org.firstinspires.ftc.teamcode.subsystem.autoaim.AutoAimSubsystem;
+import org.firstinspires.ftc.teamcode.subsystem.autoaim.TurretAimCalculator;
 import org.firstinspires.ftc.teamcode.util.FieldConstants;
 
 
@@ -40,7 +41,6 @@ public class TeleOpSolo extends CommandOpModeEx {
     public static boolean REQUIRE_READY_TO_SHOOT = false;
     public static double GATE_TO_FEED_DELAY = 0.2;
     public static double TURRET_NUDGE_DEG = 5.0;
-    public static double SHOOTER_VEL = 1120;
 
     private Telemetry out;
     private Follower follower;
@@ -86,7 +86,11 @@ public class TeleOpSolo extends CommandOpModeEx {
 
 
         aim = new AutoAimSubsystem(hardwareMap, out, drive::getPose, drive::getVelocity, !poseRestored);
-        shooter.setDistanceSupplier(aim::getShotDistance);
+        // 固定云台角度时没有预测弹道，改用当前云台轴心到目标的距离。
+        shooter.setDistanceSupplier(() -> aim.isHolding()
+                ? FieldConstants.distanceToAim(TurretAimCalculator.pivotPose(drive.getPose(),
+                        AutoAimConfig.PIVOT_OFFSET_FORWARD_IN, AutoAimConfig.PIVOT_OFFSET_LEFT_IN))
+                : aim.getShotDistance());
     }
 
     @Override
@@ -107,7 +111,7 @@ public class TeleOpSolo extends CommandOpModeEx {
         drive.startTeleOp();
         FieldConstants.AIM_POINT_INDEX = FieldConstants.aimPointIndexForY(drive.getPose().y());
         aim.enable();
-        shooter.setVelocity(SHOOTER_VEL);
+        shooter.accelerate();
         lastTime = getRuntime();
     }
 
@@ -188,7 +192,8 @@ public class TeleOpSolo extends CommandOpModeEx {
 
         out.addData("Shooter", "%s  %.0f / %.0f", shooter.getState(),
                 shooter.getVelocity(), shooter.getTargetVelocity());
-        out.addData("Shot Distance", "%.1f in", aim.getShotDistance());
+        out.addData("Shot Distance", "%.2f in", shooter.getDistance());
+        out.addData("Hood", "%.3f", shooter.getHoodPosition());
 
         out.addData("loop_ms", "%.1f", loopMs);
         out.update();

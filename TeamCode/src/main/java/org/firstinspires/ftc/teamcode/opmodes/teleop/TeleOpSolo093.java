@@ -41,7 +41,6 @@ public class TeleOpSolo093 extends CommandOpModeEx {
     public static boolean REQUIRE_READY_TO_SHOOT = false;
     public static double GATE_TO_FEED_DELAY = 0.2;
     public static double TURRET_NUDGE_DEG = 5.0;
-    public static double SHOOTER_VEL = 1120;
 
 
     public static double TURRET_FIXED_DEG = 0.0;
@@ -112,7 +111,7 @@ public class TeleOpSolo093 extends CommandOpModeEx {
         drive.startTeleOp();
         FieldConstants.AIM_POINT_INDEX = FieldConstants.aimPointIndexForY(drive.getPose().y());
         aim.holdAngle(Math.toRadians(TURRET_FIXED_DEG));
-        shooter.setVelocity(SHOOTER_VEL);
+        shooter.accelerate();
         chassisAim = CHASSIS_AIM_DEFAULT_ON;
         lastTime = getRuntime();
     }
@@ -205,8 +204,8 @@ public class TeleOpSolo093 extends CommandOpModeEx {
                 FieldConstants.getAimX(), FieldConstants.getAimY());
         out.addData("Shooter", "%s  %.0f / %.0f", shooter.getState(),
                 shooter.getVelocity(), shooter.getTargetVelocity());
-        out.addData("Shot Distance", "%.1f in",
-                FieldConstants.distanceToAim(pivotPose(drive.getPose())));
+        out.addData("Shot Distance", "%.2f in", shooter.getDistance());
+        out.addData("Hood", "%.3f", shooter.getHoodPosition());
         out.addData("loop_ms", "%.1f", loopMs);
         out.update();
     }

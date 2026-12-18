@@ -10,6 +10,8 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
 import com.seattlesolvers.solverslib.command.SubsystemBase;
 
+import org.firstinspires.ftc.teamcode.subsystem.autoaim.TurretAimCalculator;
+
 import java.util.function.DoubleSupplier;
 
 
@@ -29,27 +31,31 @@ public class ShooterSubsystem extends SubsystemBase {
 
     public static double HOOD_POSITION = 0.4;
 
-    public static double ACCELERATE_VEL = 1160;
+    public static double ACCELERATE_VEL = 1650;
     public static double IDLE_VEL = 800.0;
     public static double STOP_VEL = 0.0;
 
     public static boolean USE_DISTANCE_TABLE = true;
-    /**
-     * PIDF: p=0.0064, i=0, d=0, f=0.00048：
-     *   (55.6, 22.76) -> 1090，(55.43, 14.76) -> 1110，(32.17, 20.28) -> 1150，
-     *   (55.6, 6.7) -> 1160，(35.43, 9.06) -> 1180，(82.64, 8.07) -> 1210。
-     * 标定时使用的目标坐标为 (57.7, 53)，对应距离：
-     *   30.31，38.31，41.50，46.35，49.26，51.39。
-     */
-    public static double[] SHOT_DIST_IN = {30.31, 38.31, 41.50, 46.35, 49.26, 51.39};
-    public static double[] SHOT_VEL = {1090.0, 1110.0, 1150.0, 1170.0, 1120.0, 1220.0};
-    public static boolean EXTRAPOLATE = true;
+    // 静止标定，瞄准点 (57.7, 53.0)。同一列为距离 (in)、飞轮速度 (ticks/s) 和 Hood 舵机位置。
+    // 重测区间优先使用新数据，约 42 in 的两组相同参数合并为一个点。超出范围时取端点。
+    public static double[] SHOT_DIST_IN = {
+            23.00, 25.00, 27.06, 29.00, 30.77, 36.07, 41.98,
+            46.38, 48.00, 50.00, 52.80, 55.00, 60.21, 66.62
+    };
+    public static double[] SHOT_VEL = {
+             1570,  1570,  1590,  1610,  1600,  1620,  1640,
+             1650,  1670,  1680,  1700,  1720,  1740,  1760
+    };
+    public static double[] SHOT_HOOD = {
+             0.71,  0.66,  0.60,  0.55,  0.51,  0.46,  0.44,
+             0.40,  0.34,  0.32,  0.29,  0.26,  0.24,  0.21
+    };
     public static double MIN_SHOT_VEL = 1000.0;
-    public static double MAX_SHOT_VEL = 1350.0;
+    public static double MAX_SHOT_VEL = 1760.0;
 
     // PIDF controller
     public static boolean USE_PID = true;
-    public static double VELOCITY_P = 0.0079;
+    public static double VELOCITY_P = 0.0071;
     public static double VELOCITY_I = 0;
     public static double VELOCITY_D = 0;
     public static boolean USE_F = true;
@@ -132,34 +138,18 @@ public class ShooterSubsystem extends SubsystemBase {
     }
 
     public static double velocityForDistance(double distance) {
-        double[] xs = SHOT_DIST_IN;
-        double[] ys = SHOT_VEL;
-        if (xs == null || ys == null || xs.length == 0 || xs.length != ys.length) {
-            return ACCELERATE_VEL;
-        }
-        int last = xs.length - 1;
-        double v;
-        if (xs.length == 1) {
-            v = ys[0];
-        } else {
-            if (!EXTRAPOLATE) {
-                distance = Range.clip(distance, xs[0], xs[last]);
-            }
-            int i = 0;
-            while (i < last - 1 && distance > xs[i + 1]) {
-                i++;
-            }
-            double span = xs[i + 1] - xs[i];
-            double t = span > 0 ? (distance - xs[i]) / span : 1.0;
-            v = ys[i] + t * (ys[i + 1] - ys[i]);
-        }
+        double v = TurretAimCalculator.interpolate(SHOT_DIST_IN, SHOT_VEL, distance, ACCELERATE_VEL);
         return Range.clip(v, MIN_SHOT_VEL, MAX_SHOT_VEL);
+    }
+
+    public static double hoodForDistance(double distance) {
+        return TurretAimCalculator.interpolate(SHOT_DIST_IN, SHOT_HOOD, distance, HOOD_POSITION);
     }
 
     public double getTargetVelocity() {
         switch (state) {
             case ACCELERATE:
-                return accelerateVelocity();
+                return Double.isNaN(lastDistance) ? ACCELERATE_VEL : velocityForDistance(lastDistance);
             case IDLE:
                 return IDLE_VEL;
             case STOP:
@@ -171,17 +161,15 @@ public class ShooterSubsystem extends SubsystemBase {
         }
     }
 
-    private double accelerateVelocity() {
-        lastDistance = Double.NaN;
-        if (!USE_DISTANCE_TABLE || distanceSupplier == null) {
-            return ACCELERATE_VEL;
+    private double readShotDistance() {
+        if (state != State.ACCELERATE || !USE_DISTANCE_TABLE || distanceSupplier == null
+                || SHOT_DIST_IN == null || SHOT_VEL == null || SHOT_HOOD == null
+                || SHOT_DIST_IN.length == 0 || SHOT_DIST_IN.length != SHOT_VEL.length
+                || SHOT_DIST_IN.length != SHOT_HOOD.length) {
+            return Double.NaN;
         }
         double d = distanceSupplier.getAsDouble();
-        if (!(d > 0) || Double.isInfinite(d)) {
-            return ACCELERATE_VEL;
-        }
-        lastDistance = d;
-        return velocityForDistance(d);
+        return d > 0 && Double.isFinite(d) ? d : Double.NaN;
     }
 
     public double getVelocity() {
@@ -222,7 +210,9 @@ public class ShooterSubsystem extends SubsystemBase {
 
     @Override
     public void periodic() {
-        hood.setPosition(Range.clip(HOOD_POSITION, 0.0, 1.0));
+        lastDistance = readShotDistance();
+        double hoodTarget = Double.isNaN(lastDistance) ? HOOD_POSITION : hoodForDistance(lastDistance);
+        hood.setPosition(Range.clip(hoodTarget, 0.0, 1.0));
         updateControlMode();
         measuredVel = shooterL.getVelocity();
 
