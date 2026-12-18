@@ -22,13 +22,13 @@ public abstract class TipAutoBase extends AutoCommandBase {
         return START.pose();
     }
 
-    protected Command preloadAndCollectTop() {
+    protected Command preloadAndCollectTop(Pose loadToTopControl1) {
         Pose load = LOAD.pose();
         Pose shootTop = SHOOT_TOP.pose();
         Pose flowerTop = FLOWER_TOP.pose();
         Path startToLoad = line(getStartPose(), load)
                 .with(Constants.foresightConfig.maxPathSpeed.at(START_TO_LOAD_SPEED_SCALE));
-        Path loadToTop = Paths.curve(load, CTRL_LOAD_TO_TOP_1.pose(), CTRL_LOAD_TO_TOP_2.pose(), shootTop)
+        Path loadToTop = Paths.curve(load, loadToTopControl1, CTRL_LOAD_TO_TOP_2.pose(), shootTop)
                 .linear(load, shootTop);
         Path toFlowerTop = curve(shootTop, CTRL_TOP_TO_FLOWER.pose(), flowerTop);
         Path fromFlowerTop = curve(flowerTop, CTRL_FLOWER_TO_TOP.pose(), SHOOT_TOP_AFTER_FLOWER.pose());

@@ -50,14 +50,17 @@ public final class AutoConstants {
 
     // 3tip：公共路径 → partner 吸球 → 下方射球 → 中排翻花 → 下方射球 → 停车
     public static double PARTNER_MS = 600;
-    public static FieldPoint THREE_CTRL_TOP_TO_PARTNER_1 = new FieldPoint(30.8011, 121.005, 0);
-    public static FieldPoint THREE_CTRL_TOP_TO_PARTNER_2 = new FieldPoint(17.855, 52.118, 0);
-    public static FieldPoint THREE_PARTNER = new FieldPoint(7.8938, 87.1075, 90);
-    public static FieldPoint THREE_SHOOT_BOT = new FieldPoint(43.5011, 12.981, 90);
+
+    public static FieldPoint THREE_CTRL_LOAD_TO_TOP_1 = new FieldPoint(40.31, 19.5724, 0);
+
+    public static FieldPoint THREE_CTRL_TOP_TO_PARTNER_1 = new FieldPoint(36.31, 66.67, 0);
+    public static FieldPoint THREE_CTRL_TOP_TO_PARTNER_2 = new FieldPoint(14.47, 59.71, 0);
+    public static FieldPoint THREE_PARTNER = new FieldPoint(7.95, 84.06, 90);
+    public static FieldPoint THREE_SHOOT_BOT = new FieldPoint(40.0, 8.94, 90);
     public static FieldPoint THREE_CTRL_BOT_TO_PREP_MID = new FieldPoint(31.47, 24.3577, 0);
-    public static FieldPoint THREE_SHOOT_BOT_AFTER_MID = new FieldPoint(43.2146, 12.845, 90);
-    public static FieldPoint THREE_PRE_PARK = new FieldPoint(9.5064, 79.7329, 90);
-    public static FieldPoint THREE_PARK = new FieldPoint(7.8804, 91.8833, 90);
+    public static FieldPoint THREE_SHOOT_BOT_AFTER_MID = new FieldPoint(40.0, 8.94, 90);
+    public static FieldPoint THREE_PRE_PARK = new FieldPoint(7.95, 84.06, 90);
+    public static FieldPoint THREE_PARK = new FieldPoint(8.6, 91.8833, 90);
 
     // 3tip vision：下方未看到目标标签，跨场到上方射球，再去中排翻花。
     public static FieldPoint THREE_PREP_CROSS = new FieldPoint(58.7738, 21.3086, 90);

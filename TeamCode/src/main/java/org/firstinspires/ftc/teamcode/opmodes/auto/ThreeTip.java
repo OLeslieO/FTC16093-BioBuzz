@@ -21,7 +21,7 @@ public class ThreeTip extends TipAutoBase {
                 THREE_CTRL_TOP_TO_PARTNER_2.pose(), partner).linear(shootTop, partner);
 
         return sequential(
-                preloadAndCollectTop(),
+                preloadAndCollectTop(THREE_CTRL_LOAD_TO_TOP_1.pose()),
 
                 intake(),
                 follow(topToPartner),

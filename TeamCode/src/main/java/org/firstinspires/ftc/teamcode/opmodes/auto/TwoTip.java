@@ -14,7 +14,7 @@ public class TwoTip extends TipAutoBase {
         Pose afterMid = SHOOT_TOP_AFTER_MID.pose();
 
         return sequential(
-                preloadAndCollectTop(),
+                preloadAndCollectTop(CTRL_LOAD_TO_TOP_1.pose()),
                 collectMidAndShoot(SHOOT_TOP_AFTER_FLOWER.pose(), CTRL_TOP_TO_PREP_MID.pose(),
                         curve(FLOWER_MID.pose(), CTRL_MID_TO_TOP.pose(), afterMid)),
                 follow(curve(afterMid, TWO_CTRL_TOP_TO_PARK.pose(), TWO_PARK_SIDE.pose())),
