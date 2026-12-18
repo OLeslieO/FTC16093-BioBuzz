@@ -13,37 +13,43 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 @Autonomous(name = "3tip", group = "main")
 public class ThreeTip extends TipAutoBase {
     @Override
-    public Pose getStartPose() {
-        return THREE_START.pose();
-    }
-
-    @Override
     public Command runAutoCommand() {
         Pose shootTop = SHOOT_TOP_AFTER_FLOWER.pose();
         Pose partner = THREE_PARTNER.pose();
         Pose shootBot = THREE_SHOOT_BOT.pose();
-        Pose prepMid = THREE_PREP_MID.pose();
-        Pose flowerMid = THREE_FLOWER_MID.pose();
-        Pose shootBotAfterMid = THREE_SHOOT_BOT_AFTER_MID.pose();
-        Pose prePark = THREE_PRE_PARK.pose();
         Path topToPartner = Paths.curve(shootTop, THREE_CTRL_TOP_TO_PARTNER_1.pose(),
                 THREE_CTRL_TOP_TO_PARTNER_2.pose(), partner).linear(shootTop, partner);
 
         return sequential(
-                preloadAndCollectTop(THREE_FLOWER_TOP.pose()),
+                preloadAndCollectTop(),
 
-                // partner 只吸球，保持翻花机构收起。
                 intake(),
                 follow(topToPartner),
                 waitMs(PARTNER_MS),
                 driveTo(partner, shootBot),
-                settleAndShoot(),
-
-                follow(curve(shootBot, THREE_CTRL_BOT_TO_PREP_MID.pose(), prepMid)),
-                collectMidAndShoot(prepMid, flowerMid, line(flowerMid, shootBotAfterMid)),
-                driveTo(shootBotAfterMid, prePark),
-                driveTo(prePark, THREE_PARK.pose()),
+                stopTransfer(),
+                settleAndSelectRoute(shootBot),
                 stopAll()
+        );
+    }
+
+    protected Command settleAndSelectRoute(Pose shootBot) {
+        return sequential(waitMs(SETTLE_MS), shootAndFinishFromBottom(shootBot));
+    }
+
+    protected Command shootAndFinishFromBottom(Pose shootBot) {
+        return sequential(
+                shoot(SHOOT_GATE_MS),
+                midAndPark(shootBot, THREE_CTRL_BOT_TO_PREP_MID.pose(),
+                        line(THREE_SHOOT_BOT_AFTER_MID.pose(), THREE_PRE_PARK.pose()), THREE_PARK.pose())
+        );
+    }
+
+    protected Command midAndPark(Pose from, Pose controlToMid, Path toPrePark, Pose park) {
+        return sequential(
+                collectMidAndShoot(from, controlToMid, line(FLOWER_MID.pose(), THREE_SHOOT_BOT_AFTER_MID.pose())),
+                follow(toPrePark),
+                driveTo(THREE_PRE_PARK.pose(), park)
         );
     }
 }

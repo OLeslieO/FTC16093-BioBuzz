@@ -30,8 +30,8 @@ public class TeleOpSolo extends CommandOpModeEx {
     public static double START_Y = 6.7;
     public static double START_HEADING_DEG = 90.0;
 
-    public static double RESET_X = 7.07;
-    public static double RESET_Y = 59.47;
+    public static double RESET_X = 7.2;
+    public static double RESET_Y = 58.35;
     public static double RESET_HEADING_DEG = 0.0;
 
     public static double SLOW_SCALE = 0.35;
@@ -40,7 +40,7 @@ public class TeleOpSolo extends CommandOpModeEx {
 
     public static boolean REQUIRE_READY_TO_SHOOT = false;
     public static double GATE_TO_FEED_DELAY = 0.2;
-    public static double TURRET_NUDGE_DEG = 5.0;
+    public static double X_NUDGE_IN = 1.5;
 
     private Telemetry out;
     private Follower follower;
@@ -121,12 +121,8 @@ public class TeleOpSolo extends CommandOpModeEx {
         double loopMs = (now - lastTime) * 1000.0;
         lastTime = now;
 
-        if (gamepad1.dpad_right && !lastDpadRight) {
-            AutoAimConfig.YAW_TRIM_DEG -= TURRET_NUDGE_DEG;
-        }
-        if (gamepad1.dpad_left && !lastDpadLeft) {
-            AutoAimConfig.YAW_TRIM_DEG += TURRET_NUDGE_DEG;
-        }
+        boolean nudgeRight = gamepad1.dpad_right && !lastDpadRight;
+        boolean nudgeLeft = gamepad1.dpad_left && !lastDpadLeft;
         if (gamepad1.y && !lastY) {
             aim.setShootOnTheMove(!aim.isShootOnTheMove());
         }
@@ -185,6 +181,11 @@ public class TeleOpSolo extends CommandOpModeEx {
         lastReady = ready;
 
         drive.update();
+        if (nudgeRight != nudgeLeft && !gamepad1.back && !gamepad1.touchpad) {
+            Pose pose = drive.getPose();
+            double dx = nudgeRight ? X_NUDGE_IN : -X_NUDGE_IN;
+            drive.setPose(new Pose(pose.x() + dx, pose.y(), pose.heading()));
+        }
         FieldConstants.updateAimPointForY(drive.getPose().y());
         aim.update();
         super.run();

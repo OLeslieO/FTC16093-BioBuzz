@@ -1,6 +1,8 @@
 package org.firstinspires.ftc.teamcode.opmodes.auto;
 
 import static com.pedropathing.ivy.commands.Commands.waitMs;
+import static com.pedropathing.ivy.commands.Commands.waitUntil;
+import static com.pedropathing.ivy.groups.Groups.parallel;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 import static org.firstinspires.ftc.teamcode.opmodes.auto.AutoConstants.*;
 
@@ -15,11 +17,21 @@ import org.firstinspires.ftc.teamcode.opmodes.AutoCommandBase;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 public abstract class TipAutoBase extends AutoCommandBase {
-    protected Command preloadAndCollectTop(Pose flowerTop) {
+    @Override
+    public Pose getStartPose() {
+        return START.pose();
+    }
+
+    protected Command preloadAndCollectTop() {
         Pose load = LOAD.pose();
         Pose shootTop = SHOOT_TOP.pose();
+        Pose flowerTop = FLOWER_TOP.pose();
+        Path startToLoad = line(getStartPose(), load)
+                .with(Constants.foresightConfig.maxPathSpeed.at(START_TO_LOAD_SPEED_SCALE));
         Path loadToTop = Paths.curve(load, CTRL_LOAD_TO_TOP_1.pose(), CTRL_LOAD_TO_TOP_2.pose(), shootTop)
                 .linear(load, shootTop);
+        Path toFlowerTop = curve(shootTop, CTRL_TOP_TO_FLOWER.pose(), flowerTop);
+        Path fromFlowerTop = curve(flowerTop, CTRL_FLOWER_TO_TOP.pose(), SHOOT_TOP_AFTER_FLOWER.pose());
 
         return sequential(
                 startAuto(),
@@ -27,25 +39,31 @@ public abstract class TipAutoBase extends AutoCommandBase {
                 shoot(PRELOAD_GATE_MS),
 
                 intake(),
-                driveTo(getStartPose(), load),
+                followWithTimeout(startToLoad, START_TO_LOAD_TIMEOUT_MS),
                 waitMs(LOAD_BOT_MS),
-                follow(loadToTop),
+                parallel(
+                        follow(loadToTop),
+                        sequential(
+                                waitUntil(() -> follower.completion() >= LOAD_TO_TOP_FLOWER_DOWN_PROGRESS
+                                        || follower.atParametricEnd()),
+                                flowerDown()
+                        )
+                ),
+                stopTransfer(),
                 settleAndShoot(),
-
                 intake(),
-                flowerDown(),
-                waitMs(500),
-                driveToFlowerTop(shootTop, flowerTop, SHOOT_TOP_TO_FLOWER_TOP_TIMEOUT_MS),
-                driveTo(flowerTop, SHOOT_TOP_AFTER_FLOWER.pose()),
+                waitMs(600),
+                followWithTimeout(toFlowerTop, SHOOT_TOP_TO_FLOWER_TOP_TIMEOUT_MS),
+                waitMs(FLOWER_TOP_WAIT_MS),
+                follow(fromFlowerTop),
                 flowerUp(),
                 settleAndShoot()
         );
     }
 
-    private Command driveToFlowerTop(Pose shootTop, Pose flowerTop, double timeoutMs) {
+    private Command followWithTimeout(Path route, double timeoutMs) {
         // Pedro 的 timeoutConstraint 只在终点保持阶段计时，raceWith 从出发开始计时。
-        Path path = line(shootTop, flowerTop)
-                .with(Constants.foresightConfig.timeoutConstraint.at(timeoutMs));
+        Path path = route.with(Constants.foresightConfig.timeoutConstraint.at(timeoutMs));
         return PedroCommands.follow(follower, path)
                 .setEnd(reason -> {
                     if (reason == EndCondition.INTERRUPTED) {
@@ -63,12 +81,15 @@ public abstract class TipAutoBase extends AutoCommandBase {
         }
     }
 
-    protected Command collectMidAndShoot(Pose prepMid, Pose flowerMid, Path returnPath) {
+    protected Command collectMidAndShoot(Pose from, Pose controlToMid, Path returnPath) {
+        Pose prepMid = PREP_MID.pose();
+        Path toFlowerMid = line(prepMid, FLOWER_MID.pose());
         return sequential(
+                follow(curve(from, controlToMid, prepMid)),
                 intake(),
                 flowerDown(),
                 waitMs(FLOWER_DOWN_MS),
-                driveTo(prepMid, flowerMid),
+                followWithTimeout(toFlowerMid, PREP_MID_TO_FLOWER_MID_TIMEOUT_MS),
                 waitMs(FLOWER_MID_MS),
                 follow(returnPath),
                 flowerUp(),
