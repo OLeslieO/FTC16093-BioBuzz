@@ -56,7 +56,7 @@ public class Constants {
                 c.strafeTranslational.set(Controller.piecewise(secondaryTranslationalLateral).put(2.5, primaryTranslationalLateral));
 
                 c.coast.set(Controller.proportionalFeedforward(0.009803599688691541));
-                c.brake.set(Controller.proportionalFeedforward(0.00833305973538781));
+                c.brake.set(Controller.proportionalFeedforward(0.00793305973538781));
 
                 c.headingFeedback.set(Controller.proportional(3.302643280933381));
                 c.headingBrakeCoefficients.set(Vector2D.cartesian(0.010228748640050007, 0.01602342622975805));
@@ -68,7 +68,7 @@ public class Constants {
                 c.maxAchievableStrafeVelocity.set(59.93270247819798);
                 c.naturalForwardDeceleration.set(27.116415258293685);
                 c.naturalStrafeDeceleration.set(58.4297122230451);
-                c.brakeAggression.set(0.92);
+                c.brakeAggression.set(0.9);
             }
     );
 
