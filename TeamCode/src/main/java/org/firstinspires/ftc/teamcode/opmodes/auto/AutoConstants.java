@@ -14,28 +14,30 @@ public final class AutoConstants {
     public static double START_TO_LOAD_TIMEOUT_MS = 1900;
     public static double LOAD_BOT_MS = 600;
     public static double SHOOT_TOP_TO_FLOWER_TOP_TIMEOUT_MS = 3800;
-    public static double FLOWER_TOP_WAIT_MS = 400;
+    public static double SHOOT_TOP_TO_FLOWER_TOP_TIMEOUT_MS_FALCON = 1700;
+
+    public static double FLOWER_TOP_WAIT_MS = 700;
     public static double PREP_MID_TO_FLOWER_MID_TIMEOUT_MS = 1000;
     public static double FLOWER_DOWN_MS = 600;
     public static double FLOWER_MID_MS = 600;
-    public static double SETTLE_MS = 900;
+    public static double SETTLE_MS = 1000;
     public static double SHOOT_GATE_MS = 700;
 
     // 仅起点到装填区的最大速度比例，1.0 为全速。
-    public static double START_TO_LOAD_SPEED_SCALE = 0.7;
+    public static double START_TO_LOAD_SPEED_SCALE = 0.8;
 
     // 装填区到上方射球点的行程比例（0～1），数值越小，铲子越早放下。
     public static double LOAD_TO_TOP_FLOWER_DOWN_PROGRESS = 0.70;
 
     // 点位格式为 (x 英寸, y 英寸, 航向角度)。CTRL 为贝塞尔控制点，只使用 x 和 y。
     // 2tip 和 3tip 共用起点、装填、上排和中排点位。
-    public static FieldPoint START = new FieldPoint(33.86, 7.36, 180);
+    public static FieldPoint START = new FieldPoint(33.39, 8.46, 180);
     public static FieldPoint LOAD = new FieldPoint(7.06, 7.64, 180);
     public static FieldPoint CTRL_LOAD_TO_TOP_1 = new FieldPoint(22.4636, 19.5724, 0);
-    public static FieldPoint CTRL_LOAD_TO_TOP_2 = new FieldPoint(22.59, 121.0108, 0);
+    public static FieldPoint CTRL_LOAD_TO_TOP_2 = new FieldPoint(27.12, 119, 0);
     public static FieldPoint SHOOT_TOP = new FieldPoint(34.21, 123.19, 90);
     public static FieldPoint CTRL_TOP_TO_FLOWER = new FieldPoint(42.3411, 111.5086, 0);
-    public static FieldPoint FLOWER_TOP = new FieldPoint(47.95, 126.3, 90);
+    public static FieldPoint FLOWER_TOP = new FieldPoint(47.95, 126, 90);
     public static FieldPoint CTRL_FLOWER_TO_TOP = new FieldPoint(41.9457, 111.0796, 0);
     public static FieldPoint SHOOT_TOP_AFTER_FLOWER = new FieldPoint(34.7106, 122.9085, 90);
     public static FieldPoint CTRL_TOP_TO_PREP_MID = new FieldPoint(35.063, 122.5627, 0);
@@ -60,6 +62,8 @@ public final class AutoConstants {
     public static FieldPoint THREE_CTRL_BOT_TO_PREP_MID = new FieldPoint(31.47, 24.3577, 0);
     public static FieldPoint THREE_SHOOT_BOT_AFTER_MID = new FieldPoint(40.0, 8.94, 90);
     public static FieldPoint THREE_PRE_PARK = new FieldPoint(7.95, 84.06, 90);
+    public static FieldPoint THREE_PRE_PARK_28770 = new FieldPoint(7.95, 86.06, 90);
+
     public static FieldPoint THREE_PARK = new FieldPoint(8.6, 91.8833, 90);
 
     // 3tip vision：下方未看到目标标签，跨场到上方射球，再去中排翻花。

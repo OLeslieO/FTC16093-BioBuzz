@@ -30,9 +30,14 @@ public class TeleOpSolo extends CommandOpModeEx {
     public static double START_Y = 6.7;
     public static double START_HEADING_DEG = 90.0;
 
-    public static double RESET_X = 7.2;
-    public static double RESET_Y = 58.35;
-    public static double RESET_HEADING_DEG = 0.0;
+    // D-pad 上复位点。
+    public static double RESET_X = 8.25;
+    public static double RESET_Y = 131;
+    public static double RESET_HEADING_DEG = 90;
+
+    public static double RESET_DOWN_X = 7.2;
+    public static double RESET_DOWN_Y = 58.35;
+    public static double RESET_DOWN_HEADING_DEG = 0.0;
 
     public static double SLOW_SCALE = 0.35;
     public static double TRIGGER_THRESHOLD = 0.5;
@@ -52,7 +57,8 @@ public class TeleOpSolo extends CommandOpModeEx {
     private FlowerSubsystem flower;
 
 
-    private boolean lastDpadLeft, lastDpadRight, lastY, lastA, lastBack, lastTouchpad, lastB;
+    private boolean lastDpadUp, lastDpadDown, lastDpadLeft, lastDpadRight;
+    private boolean lastY, lastA, lastBack, lastB;
     private boolean lastReady = false;
     private double lastTime;
     private double gateOpenTime = Double.NaN;
@@ -132,17 +138,25 @@ public class TeleOpSolo extends CommandOpModeEx {
         if (gamepad1.back && !lastBack) {
             drive.setPose(startPose());
         }
-        if (gamepad1.touchpad && !lastTouchpad) {
+        if (gamepad1.dpad_up && !lastDpadUp) {
             drive.setPose(resetPose());
+        } else if (gamepad1.dpad_down && !lastDpadDown) {
+            drive.setPose(new Pose(RESET_DOWN_X, RESET_DOWN_Y, Math.toRadians(RESET_DOWN_HEADING_DEG)));
         }
-        if(gamepad1.b && !lastB){
-            aim.holdAngle(Math.toRadians(90));
+        if (gamepad1.b && !lastB) {
+            if (aim.isHolding()) {
+                aim.releaseHold();
+            } else {
+                aim.holdAngle(Math.toRadians(90));
+            }
         }
-        lastTouchpad = gamepad1.touchpad;
+        lastDpadUp = gamepad1.dpad_up;
+        lastDpadDown = gamepad1.dpad_down;
         lastDpadLeft = gamepad1.dpad_left;
         lastDpadRight = gamepad1.dpad_right;
         lastY = gamepad1.y;
         lastA = gamepad1.a;
+        lastB = gamepad1.b;
         lastBack = gamepad1.back;
 
         double forward = -gamepad1.left_stick_y;
@@ -181,7 +195,8 @@ public class TeleOpSolo extends CommandOpModeEx {
         lastReady = ready;
 
         drive.update();
-        if (nudgeRight != nudgeLeft && !gamepad1.back && !gamepad1.touchpad) {
+        if (nudgeRight != nudgeLeft && !gamepad1.back
+                && !gamepad1.dpad_up && !gamepad1.dpad_down) {
             Pose pose = drive.getPose();
             double dx = nudgeRight ? X_NUDGE_IN : -X_NUDGE_IN;
             drive.setPose(new Pose(pose.x() + dx, pose.y(), pose.heading()));

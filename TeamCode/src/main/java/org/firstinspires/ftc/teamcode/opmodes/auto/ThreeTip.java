@@ -47,7 +47,7 @@ public class ThreeTip extends TipAutoBase {
 
     protected Command midAndPark(Pose from, Pose controlToMid, Path toPrePark, Pose park) {
         return sequential(
-                collectMidAndShoot(from, controlToMid, line(FLOWER_MID.pose(), THREE_SHOOT_BOT_AFTER_MID.pose())),
+                collectMidAndShoot(from, controlToMid, driveTo(FLOWER_MID.pose(), THREE_SHOOT_BOT_AFTER_MID.pose())),
                 follow(toPrePark),
                 driveTo(THREE_PRE_PARK.pose(), park)
         );

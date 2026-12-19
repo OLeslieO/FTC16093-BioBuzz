@@ -22,25 +22,30 @@ public abstract class TipAutoBase extends AutoCommandBase {
         return START.pose();
     }
 
+    protected Command preloadAndLoad(Pose load) {
+        Path startToLoad = line(getStartPose(), load)
+                .with(Constants.foresightConfig.maxPathSpeed.at(START_TO_LOAD_SPEED_SCALE));
+        return sequential(
+                startAuto(),
+                waitMs(SPIN_UP_MS),
+                shoot(PRELOAD_GATE_MS),
+                intake(),
+                followWithTimeout(startToLoad, START_TO_LOAD_TIMEOUT_MS),
+                waitMs(LOAD_BOT_MS)
+        );
+    }
+
     protected Command preloadAndCollectTop(Pose loadToTopControl1) {
         Pose load = LOAD.pose();
         Pose shootTop = SHOOT_TOP.pose();
         Pose flowerTop = FLOWER_TOP.pose();
-        Path startToLoad = line(getStartPose(), load)
-                .with(Constants.foresightConfig.maxPathSpeed.at(START_TO_LOAD_SPEED_SCALE));
         Path loadToTop = Paths.curve(load, loadToTopControl1, CTRL_LOAD_TO_TOP_2.pose(), shootTop)
                 .linear(load, shootTop);
         Path toFlowerTop = curve(shootTop, CTRL_TOP_TO_FLOWER.pose(), flowerTop);
         Path fromFlowerTop = curve(flowerTop, CTRL_FLOWER_TO_TOP.pose(), SHOOT_TOP_AFTER_FLOWER.pose());
 
         return sequential(
-                startAuto(),
-                waitMs(SPIN_UP_MS),
-                shoot(PRELOAD_GATE_MS),
-
-                intake(),
-                followWithTimeout(startToLoad, START_TO_LOAD_TIMEOUT_MS),
-                waitMs(LOAD_BOT_MS),
+                preloadAndLoad(load),
                 parallel(
                         follow(loadToTop),
                         sequential(
@@ -61,7 +66,7 @@ public abstract class TipAutoBase extends AutoCommandBase {
         );
     }
 
-    private Command followWithTimeout(Path route, double timeoutMs) {
+    protected Command followWithTimeout(Path route, double timeoutMs) {
         // Pedro 的 timeoutConstraint 只在终点保持阶段计时，raceWith 从出发开始计时。
         Path path = route.with(Constants.foresightConfig.timeoutConstraint.at(timeoutMs));
         return PedroCommands.follow(follower, path)
@@ -81,7 +86,7 @@ public abstract class TipAutoBase extends AutoCommandBase {
         }
     }
 
-    protected Command collectMidAndShoot(Pose from, Pose controlToMid, Path returnPath) {
+    protected Command collectMidAndShoot(Pose from, Pose controlToMid, Command returnToShoot) {
         Pose prepMid = PREP_MID.pose();
         Path toFlowerMid = line(prepMid, FLOWER_MID.pose());
         return sequential(
@@ -91,7 +96,7 @@ public abstract class TipAutoBase extends AutoCommandBase {
                 waitMs(FLOWER_DOWN_MS),
                 followWithTimeout(toFlowerMid, PREP_MID_TO_FLOWER_MID_TIMEOUT_MS),
                 waitMs(FLOWER_MID_MS),
-                follow(returnPath),
+                returnToShoot,
                 flowerUp(),
                 settleAndShoot()
         );
