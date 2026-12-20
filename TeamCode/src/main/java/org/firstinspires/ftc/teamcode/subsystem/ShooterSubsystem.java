@@ -5,9 +5,12 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
 import com.seattlesolvers.solverslib.command.SubsystemBase;
+
+import org.firstinspires.ftc.teamcode.subsystem.autoaim.TurretAimCalculator;
 
 import java.util.function.DoubleSupplier;
 
@@ -22,40 +25,48 @@ public class ShooterSubsystem extends SubsystemBase {
         CUSTOM
     }
 
-    public static String SHOOTER_UP_NAME = "shooterUp";
-    public static String SHOOTER_DOWN_NAME = "shooterDown";
+    public static String SHOOTER_L_NAME = "shooterL";
+    public static String SHOOTER_R_NAME = "shooterR";
+    public static String HOOD_NAME = "hood";
 
-    public static double ACCELERATE_VEL = 1160;
+    public static double HOOD_POSITION = 0.4;
+
+    public static double ACCELERATE_VEL = 1650;
     public static double IDLE_VEL = 800.0;
     public static double STOP_VEL = 0.0;
 
     public static boolean USE_DISTANCE_TABLE = true;
-    /**
-     * PIDF: p=0.0064, i=0, d=0, f=0.00048：
-     *   (55.6, 22.76) -> 1090，(55.43, 14.76) -> 1110，(32.17, 20.28) -> 1150，
-     *   (55.6, 6.7) -> 1160，(35.43, 9.06) -> 1180，(82.64, 8.07) -> 1210。
-     * 距离 =  (RED_AIM_X, RED_AIM_Y) = (57.7, 53)：
-     *   30.31，38.31，41.50，46.35，49.26，51.39。
-     */
-    public static double[] SHOT_DIST_IN = {30.31, 38.31, 41.50, 46.35, 49.26, 51.39};
-    public static double[] SHOT_VEL = {1090.0, 1110.0, 1150.0, 1170.0, 1120.0, 1220.0};
-    public static boolean EXTRAPOLATE = true;
+    // 静止标定，瞄准点 (57.7, 53.0)。同一列为距离 (in)、飞轮速度 (ticks/s) 和 Hood 舵机位置。
+    // 重测区间优先使用新数据，约 42 in 的两组相同参数合并为一个点。超出范围时取端点。
+    public static double[] SHOT_DIST_IN = {
+            23.00, 25.00, 27.06, 29.00, 30.77, 36.07, 41.98,
+            46.38, 48.00, 50.00, 52.80, 55.00, 60.21, 66.62
+    };
+    public static double[] SHOT_VEL = {
+             1570,  1570,  1590,  1610,  1600,  1620,  1640,
+             1650,  1670,  1680,  1700,  1720,  1740,  1760
+    };
+    public static double[] SHOT_HOOD = {
+             0.71,  0.66,  0.60,  0.55,  0.51,  0.46,  0.44,
+             0.40,  0.34,  0.32,  0.29,  0.26,  0.24,  0.21
+    };
     public static double MIN_SHOT_VEL = 1000.0;
-    public static double MAX_SHOT_VEL = 1350.0;
+    public static double MAX_SHOT_VEL = 1760.0;
 
     // PIDF controller
     public static boolean USE_PID = true;
-    public static double VELOCITY_P = 0.0065;
+    public static double VELOCITY_P = 0.0071;
     public static double VELOCITY_I = 0;
     public static double VELOCITY_D = 0;
     public static boolean USE_F = true;
-    public static double VELOCITY_F = 0.00048;
+    public static double VELOCITY_F = 0.0004;
 
     public static double RESET_THRESHOLD = 100;
     public static double READY_TOLERANCE = 60;
 
-    private final DcMotorEx shooterUp;
-    private final DcMotorEx shooterDown;
+    private final DcMotorEx shooterL;
+    private final DcMotorEx shooterR;
+    private final Servo hood;
     private final ElapsedTime loopTimer = new ElapsedTime();
 
     private State state = State.ACCELERATE;
@@ -75,18 +86,20 @@ public class ShooterSubsystem extends SubsystemBase {
     private double error, feedforward, pTerm, iTerm, dTerm, output;
 
     public ShooterSubsystem(HardwareMap hardwareMap) {
-        shooterUp = hardwareMap.get(DcMotorEx.class, SHOOTER_UP_NAME);
-        shooterUp.setDirection(DcMotorSimple.Direction.FORWARD);
-        shooterUp.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
-        shooterUp.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        shooterDown = hardwareMap.get(DcMotorEx.class, SHOOTER_DOWN_NAME);
-        shooterDown.setDirection(DcMotorSimple.Direction.REVERSE);
-        shooterDown.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
-        shooterDown.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        shooterL = hardwareMap.get(DcMotorEx.class, SHOOTER_L_NAME);
+        shooterL.setDirection(DcMotorSimple.Direction.FORWARD);
+        shooterL.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        shooterL.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        shooterR = hardwareMap.get(DcMotorEx.class, SHOOTER_R_NAME);
+        shooterR.setDirection(DcMotorSimple.Direction.REVERSE);
+        shooterR.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        shooterR.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        hood = hardwareMap.get(Servo.class, HOOD_NAME);
+        hood.setPosition(Range.clip(HOOD_POSITION, 0.0, 1.0));
         usingPid = USE_PID;
         usingF = USE_F;
-        shooterUp.setMode(runMode());
-        shooterDown.setMode(runMode());
+        shooterL.setMode(runMode());
+        shooterR.setMode(runMode());
         stopMotor();
     }
 
@@ -125,34 +138,18 @@ public class ShooterSubsystem extends SubsystemBase {
     }
 
     public static double velocityForDistance(double distance) {
-        double[] xs = SHOT_DIST_IN;
-        double[] ys = SHOT_VEL;
-        if (xs == null || ys == null || xs.length == 0 || xs.length != ys.length) {
-            return ACCELERATE_VEL;
-        }
-        int last = xs.length - 1;
-        double v;
-        if (xs.length == 1) {
-            v = ys[0];
-        } else {
-            if (!EXTRAPOLATE) {
-                distance = Range.clip(distance, xs[0], xs[last]);
-            }
-            int i = 0;
-            while (i < last - 1 && distance > xs[i + 1]) {
-                i++;
-            }
-            double span = xs[i + 1] - xs[i];
-            double t = span > 0 ? (distance - xs[i]) / span : 1.0;
-            v = ys[i] + t * (ys[i + 1] - ys[i]);
-        }
+        double v = TurretAimCalculator.interpolate(SHOT_DIST_IN, SHOT_VEL, distance, ACCELERATE_VEL);
         return Range.clip(v, MIN_SHOT_VEL, MAX_SHOT_VEL);
+    }
+
+    public static double hoodForDistance(double distance) {
+        return TurretAimCalculator.interpolate(SHOT_DIST_IN, SHOT_HOOD, distance, HOOD_POSITION);
     }
 
     public double getTargetVelocity() {
         switch (state) {
             case ACCELERATE:
-                return accelerateVelocity();
+                return Double.isNaN(lastDistance) ? ACCELERATE_VEL : velocityForDistance(lastDistance);
             case IDLE:
                 return IDLE_VEL;
             case STOP:
@@ -164,17 +161,15 @@ public class ShooterSubsystem extends SubsystemBase {
         }
     }
 
-    private double accelerateVelocity() {
-        lastDistance = Double.NaN;
-        if (!USE_DISTANCE_TABLE || distanceSupplier == null) {
-            return ACCELERATE_VEL;
+    private double readShotDistance() {
+        if (state != State.ACCELERATE || !USE_DISTANCE_TABLE || distanceSupplier == null
+                || SHOT_DIST_IN == null || SHOT_VEL == null || SHOT_HOOD == null
+                || SHOT_DIST_IN.length == 0 || SHOT_DIST_IN.length != SHOT_VEL.length
+                || SHOT_DIST_IN.length != SHOT_HOOD.length) {
+            return Double.NaN;
         }
         double d = distanceSupplier.getAsDouble();
-        if (!(d > 0) || Double.isInfinite(d)) {
-            return ACCELERATE_VEL;
-        }
-        lastDistance = d;
-        return velocityForDistance(d);
+        return d > 0 && Double.isFinite(d) ? d : Double.NaN;
     }
 
     public double getVelocity() {
@@ -205,14 +200,21 @@ public class ShooterSubsystem extends SubsystemBase {
         return dTerm;
     }
 
+    public double getHoodPosition() {
+        return hood.getPosition();
+    }
+
     public boolean isReady() {
         return commandedVel > 0 && Math.abs(commandedVel - measuredVel) < READY_TOLERANCE;
     }
 
     @Override
     public void periodic() {
+        lastDistance = readShotDistance();
+        double hoodTarget = Double.isNaN(lastDistance) ? HOOD_POSITION : hoodForDistance(lastDistance);
+        hood.setPosition(Range.clip(hoodTarget, 0.0, 1.0));
         updateControlMode();
-        measuredVel = shooterUp.getVelocity();
+        measuredVel = shooterL.getVelocity();
 
         double target = getTargetVelocity();
         if (target <= 0) {
@@ -233,11 +235,10 @@ public class ShooterSubsystem extends SubsystemBase {
 
         if (!usingPid) {
             error = commandedVel - measuredVel;
-            shooterUp.setVelocity(commandedVel);
+            shooterL.setVelocity(commandedVel);
             return;
         }
         if (usingF != USE_F) {
-            // 积分是按旧前馈积出来的，重新开始
             usingF = USE_F;
             resetController();
         }
@@ -266,8 +267,8 @@ public class ShooterSubsystem extends SubsystemBase {
         previousError = error;
         hasPreviousError = true;
 
-        shooterUp.setPower(output);
-        shooterDown.setPower(output);
+        shooterL.setPower(output);
+        shooterR.setPower(output);
     }
 
     private DcMotor.RunMode runMode() {
@@ -276,11 +277,11 @@ public class ShooterSubsystem extends SubsystemBase {
 
     private void stopMotor() {
         if (usingPid) {
-            shooterUp.setPower(0.0);
-            shooterDown.setPower(0.0);
+            shooterL.setPower(0.0);
+            shooterR.setPower(0.0);
         } else {
-            shooterUp.setVelocity(0.0);
-            shooterDown.setVelocity(0.0);
+            shooterL.setVelocity(0.0);
+            shooterR.setVelocity(0.0);
         }
         commandedVel = 0.0;
         feedforward = pTerm = iTerm = dTerm = output = 0.0;
@@ -293,8 +294,8 @@ public class ShooterSubsystem extends SubsystemBase {
         }
         stopMotor();
         usingPid = USE_PID;
-        shooterUp.setMode(runMode());
-        shooterDown.setMode(runMode());
+        shooterL.setMode(runMode());
+        shooterR.setMode(runMode());
         resetController();
     }
 

@@ -18,7 +18,7 @@ public class TransferSubsystem extends SubsystemBase {
     }
 
     public static String INTAKE_MOTOR_NAME = "intake";
-    public static String PRE_SHOOTER_MOTOR_NAME = "preShooter";
+    public static String PRE_SHOOTER_MOTOR_NAME = "preshooter";
 
     public static double INTAKE_INTAKE_POW = 1.0;
     public static double INTAKE_PRE_SHOOTER_POW = 1.0;

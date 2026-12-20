@@ -18,8 +18,8 @@ import org.firstinspires.ftc.teamcode.subsystem.PPDriveSubsystem;
 @Configurable
 public class LocalizationTest extends LinearOpMode {
 
-    public static double START_X = 55.6;
-    public static double START_Y = 6.7;
+    public static double START_X = 70.75;
+    public static double START_Y = 70.75;
     public static double START_HEADING_DEG = 90.0;
 
     public static double SLOW_SCALE = 0.35;
@@ -39,7 +39,6 @@ public class LocalizationTest extends LinearOpMode {
             out.addLine("Localization Test");
             out.addData("Start", "(%.2f, %.2f, %.1f°)", START_X, START_Y, START_HEADING_DEG);
             out.addData("Pose", "(%.2f, %.2f, %.1f°)", p.x(), p.y(), Math.toDegrees(p.heading()));
-            out.addLine("车摆在起点再按 START；A 切换驾驶模式，X 重置位姿");
             out.update();
         }
         if (isStopRequested()) {
@@ -64,7 +63,7 @@ public class LocalizationTest extends LinearOpMode {
 
                 double forward = -gamepad1.left_stick_y;
                 double strafe = -gamepad1.left_stick_x;
-                double turn = -gamepad1.right_stick_x; // PPDrive：+turn = 逆时针
+                double turn = -gamepad1.right_stick_x;
                 drive.setPowerScale(gamepad1.left_bumper ? SLOW_SCALE : 1.0);
                 drive.drive(forward, strafe, turn);
 

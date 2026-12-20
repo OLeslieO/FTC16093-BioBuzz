@@ -15,7 +15,7 @@ import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.ServoImplEx;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
-import org.firstinspires.ftc.teamcode.util.Alliance;
+import org.firstinspires.ftc.teamcode.util.FieldConstants;
 
 import java.util.Objects;
 import java.util.function.Supplier;
@@ -127,6 +127,11 @@ public class AutoAimSubsystem {
         return holding;
     }
 
+    /** 底盘坐标被视觉纠正后调用：清空预测器和积分，避免坐标跳变导致云台猛打。 */
+    public void resetAfterPoseJump() {
+        resetFilters();
+    }
+
 
     public double getServoPosition() {
         return servoPosition;
@@ -192,7 +197,7 @@ public class AutoAimSubsystem {
     public Pose getVirtualTarget() {
         return shot != null
                 ? new Pose(shot.virtualX, shot.virtualY, 0.0)
-                : Alliance.get().getAimPose();
+                : FieldConstants.getAimPose();
     }
 
     public void update() {
@@ -225,7 +230,7 @@ public class AutoAimSubsystem {
         ChassisMotionPredictor.Prediction release =
                 predictor.predict(robot, releaseHorizon, braking);
 
-        Pose aim = Alliance.get().getAimPose();
+        Pose aim = FieldConstants.getAimPose();
         Pose releasePivot = pivotOf(release);
         double[] releasePivotVel = pivotVelocity(release, releasePivot);
 

@@ -12,14 +12,13 @@ public class AutoAimConfig {
     public static boolean SERVO_REVERSED_0 = false;
     public static boolean SERVO_REVERSED_1 = false;
 
-    public static String ENCODER_NAME = "preShooter";
+    public static String ENCODER_NAME = "preshooter";
 
     public static boolean ENCODER_REVERSED = false;
 
     public static double ENCODER_CPR = 8192.0;
 
     public static double ENCODER_TO_TURRET = 0.569;
-    // servo 3/ turret 4
 
     public static double ticksPerTurretRev() {
         return ENCODER_CPR / ENCODER_TO_TURRET;
@@ -27,10 +26,10 @@ public class AutoAimConfig {
 
     public static double ZERO_OFFSET_DEG = 0.0;
 
-    public static double MIN_ANGLE_DEG = -160.0;
-    public static double MAX_ANGLE_DEG = 180.0;
+    public static double MIN_ANGLE_DEG = -176.0;
+    public static double MAX_ANGLE_DEG = 178.0;
 
-    public static double LIMIT_MARGIN_DEG = 3.0;
+    public static double LIMIT_MARGIN_DEG = 1.0;
 
     public static double PIVOT_OFFSET_FORWARD_IN = 0.0;
     public static double PIVOT_OFFSET_LEFT_IN = 0.0;
@@ -38,7 +37,9 @@ public class AutoAimConfig {
     public static double YAW_TRIM_DEG = 0.0;
 
 
-    public static double TURRET_DEG_PER_POS = 403;
+    /**齿轮比 舵机 108 : 云台 107
+     */
+    public static double TURRET_DEG_PER_POS = 358.3;
     public static double CENTER_POS = 0.5;
 
     public static double PWM_MIN_US = 500.0;

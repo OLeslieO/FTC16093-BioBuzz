@@ -57,39 +57,6 @@ public enum Alliance {
         return this == RED ? BLUE : RED;
     }
 
-    public double getAimX() {
-        if (this == BLUE) {
-            return FieldConstants.BLUE_AIM_X;
-        }
-        return FieldConstants.AIM_POINT_INDEX == 1 ? FieldConstants.RED_AIM_X_1 : FieldConstants.RED_AIM_X;
-    }
-
-    public double getAimY() {
-        if (this == BLUE) {
-            return FieldConstants.BLUE_AIM_Y;
-        }
-        return FieldConstants.AIM_POINT_INDEX == 1 ? FieldConstants.RED_AIM_Y_1 : FieldConstants.RED_AIM_Y;
-    }
-
-
-    public Pose getAimPose() {
-        return new Pose(getAimX(), getAimY(), 0.0);
-    }
-
-
-    public double aimHeadingTo(Pose robotPose) {
-        return aimHeadingTo(robotPose.x(), robotPose.y());
-    }
-
-    public double aimHeadingTo(double robotX, double robotY) {
-        return Math.atan2(getAimY() - robotY, getAimX() - robotX);
-    }
-
-    public double distanceToAim(Pose robotPose) {
-        return Math.hypot(getAimX() - robotPose.x(), getAimY() - robotPose.y());
-    }
-
-
     public Pose fromBlue(Pose bluePose) {
         return this == BLUE ? bluePose : mirror(bluePose);
     }

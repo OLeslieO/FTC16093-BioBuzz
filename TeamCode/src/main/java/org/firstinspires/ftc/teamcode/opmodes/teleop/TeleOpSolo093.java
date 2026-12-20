@@ -5,6 +5,7 @@ import com.bylazar.telemetry.JoinedTelemetry;
 import com.bylazar.telemetry.PanelsTelemetry;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
+import com.pedropathing.utils.Angle;
 import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
@@ -18,10 +19,10 @@ import org.firstinspires.ftc.teamcode.subsystem.ShooterSubsystem;
 import org.firstinspires.ftc.teamcode.subsystem.TransferSubsystem;
 import org.firstinspires.ftc.teamcode.subsystem.autoaim.AutoAimConfig;
 import org.firstinspires.ftc.teamcode.subsystem.autoaim.AutoAimSubsystem;
-import org.firstinspires.ftc.teamcode.util.Alliance;
+import org.firstinspires.ftc.teamcode.subsystem.autoaim.TurretAimCalculator;
 import org.firstinspires.ftc.teamcode.util.FieldConstants;
 
-
+//底盘自瞄
 @TeleOp(name = "TeleOp Solo 093", group = "main")
 @Configurable
 public class TeleOpSolo093 extends CommandOpModeEx {
@@ -36,12 +37,16 @@ public class TeleOpSolo093 extends CommandOpModeEx {
 
     public static double SLOW_SCALE = 0.35;
     public static double TRIGGER_THRESHOLD = 0.5;
-    public static double BRAKE_STICK_THRESHOLD = 0.05;
 
     public static boolean REQUIRE_READY_TO_SHOOT = false;
     public static double GATE_TO_FEED_DELAY = 0.2;
     public static double TURRET_NUDGE_DEG = 5.0;
-    public static double SHOOTER_VEL = 1120;
+
+
+    public static double TURRET_FIXED_DEG = 0.0;
+    public static double TURN_OVERRIDE_THRESHOLD = 0.15;
+    public static double AIM_TOLERANCE_DEG = 2.0;
+    public static boolean CHASSIS_AIM_DEFAULT_ON = true;
 
     private Telemetry out;
     private Follower follower;
@@ -52,10 +57,11 @@ public class TeleOpSolo093 extends CommandOpModeEx {
     private GateSubsystem gate;
     private FlowerSubsystem flower;
 
-    private boolean poseRestored = false;
+    private boolean chassisAim = true;
+    private double aimHeading = 0.0;
+    private double aimError = 0.0;
 
-    private boolean lastDpadLeft, lastDpadRight, lastY, lastA, lastBack, lastTouchpad, lastB;
-    private boolean lastReady = false;
+    private boolean lastDpadLeft, lastDpadRight, lastA, lastBack, lastTouchpad, lastB;
     private double lastTime;
     private double gateOpenTime = Double.NaN;
 
@@ -67,14 +73,10 @@ public class TeleOpSolo093 extends CommandOpModeEx {
             hub.setBulkCachingMode(LynxModule.BulkCachingMode.AUTO);
         }
 
-        if (!Alliance.isSet()) {
-            Alliance.set(Alliance.DEFAULT);
-        }
-
         follower = Constants.create(hardwareMap);
         drive = new PPDriveSubsystem(follower, out);
         drive.setRobotCentric(true);
-        poseRestored = drive.restorePose();
+        boolean poseRestored = drive.restorePose();
         if (!poseRestored) {
             drive.setPose(startPose());
         }
@@ -89,9 +91,8 @@ public class TeleOpSolo093 extends CommandOpModeEx {
         flower.retract();
         register(shooter, transfer, gate, flower);
 
-
         aim = new AutoAimSubsystem(hardwareMap, out, drive::getPose, drive::getVelocity, !poseRestored);
-        shooter.setDistanceSupplier(aim::getShotDistance);
+        shooter.setDistanceSupplier(() -> FieldConstants.distanceToAim(pivotPose(drive.getPose())));
     }
 
     @Override
@@ -100,15 +101,7 @@ public class TeleOpSolo093 extends CommandOpModeEx {
 
     @Override
     public void initLoop() {
-        Alliance previous = Alliance.get();
-        Alliance.selectWithGamepad(gamepad1);
-
-        if (!poseRestored && Alliance.get() != previous) {
-            drive.setPose(startPose());
-        }
         follower.update();
-
-        Pose p = drive.getPose();
 
         telemetry.update();
     }
@@ -117,8 +110,9 @@ public class TeleOpSolo093 extends CommandOpModeEx {
     public void onStart() {
         drive.startTeleOp();
         FieldConstants.AIM_POINT_INDEX = FieldConstants.aimPointIndexForY(drive.getPose().y());
-        aim.enable();
-        shooter.setVelocity(SHOOTER_VEL);
+        aim.holdAngle(Math.toRadians(TURRET_FIXED_DEG));
+        shooter.accelerate();
+        chassisAim = CHASSIS_AIM_DEFAULT_ON;
         lastTime = getRuntime();
     }
 
@@ -134,9 +128,6 @@ public class TeleOpSolo093 extends CommandOpModeEx {
         if (gamepad1.dpad_left && !lastDpadLeft) {
             AutoAimConfig.YAW_TRIM_DEG += TURRET_NUDGE_DEG;
         }
-        if (gamepad1.y && !lastY) {
-            aim.setShootOnTheMove(!aim.isShootOnTheMove());
-        }
         if (gamepad1.a && !lastA) {
             flower.toggle();
         }
@@ -146,26 +137,38 @@ public class TeleOpSolo093 extends CommandOpModeEx {
         if (gamepad1.touchpad && !lastTouchpad) {
             drive.setPose(resetPose());
         }
-        if(gamepad1.b && !lastB){
-            aim.holdAngle(90);
+        if (gamepad1.b && !lastB) {
+            chassisAim = !chassisAim;
         }
         lastTouchpad = gamepad1.touchpad;
         lastDpadLeft = gamepad1.dpad_left;
         lastDpadRight = gamepad1.dpad_right;
-        lastY = gamepad1.y;
         lastA = gamepad1.a;
         lastBack = gamepad1.back;
+        lastB = gamepad1.b;
 
         double forward = -gamepad1.left_stick_y;
         double strafe = -gamepad1.left_stick_x;
-        double turn = -gamepad1.right_stick_x; // PPDrive：+turn = 逆时针
+        double turn = -gamepad1.right_stick_x;
+
+        FieldConstants.updateAimPointForY(drive.getPose().y());
+        aimHeading = computeAimHeading(drive.getPose());
+        aimError = Angle.normalizeSigned(aimHeading - drive.getPose().heading());
+
+        boolean manualTurn = Math.abs(turn) > TURN_OVERRIDE_THRESHOLD;
+        if (chassisAim && !manualTurn) {
+            drive.setHeadingTarget(aimHeading);
+            turn = 0.0;
+        } else if (drive.isHeadingLocked()) {
+            drive.unlockHeading();
+        }
+
         drive.setPowerScale(gamepad1.left_trigger > TRIGGER_THRESHOLD ? SLOW_SCALE : 1.0);
         drive.drive(forward, strafe, turn);
-        aim.setBraking(Math.abs(forward) < BRAKE_STICK_THRESHOLD
-                && Math.abs(strafe) < BRAKE_STICK_THRESHOLD
-                && Math.abs(turn) < BRAKE_STICK_THRESHOLD);
 
-        boolean ready = aim.isLocked() && shooter.isReady();
+        boolean aimed = chassisAim && drive.isHeadingLocked()
+                && Math.abs(aimError) <= Math.toRadians(AIM_TOLERANCE_DEG);
+        boolean ready = aimed && shooter.isReady();
         boolean shootHeld = gamepad1.right_trigger > TRIGGER_THRESHOLD;
         boolean gateOpen = shootHeld && (!REQUIRE_READY_TO_SHOOT || ready) && !gamepad1.left_bumper;
 
@@ -189,19 +192,20 @@ public class TeleOpSolo093 extends CommandOpModeEx {
             transfer.stop();
         }
 
-
-        lastReady = ready;
-
         drive.update();
-        FieldConstants.updateAimPointForY(drive.getPose().y());
+        aim.holdAngle(Math.toRadians(TURRET_FIXED_DEG));
         aim.update();
         super.run();
 
+        out.addData("Chassis Aim", chassisAim ? (manualTurn ? "MANUAL OVERRIDE" : (aimed ? "AIMED" : "TURNING")) : "OFF");
+        out.addData("Aim Heading", "%.1f°", Math.toDegrees(aimHeading));
+        out.addData("Aim Error", "%.1f°", Math.toDegrees(aimError));
         out.addData("Aim Point", "#%d (%.1f, %.1f)", FieldConstants.AIM_POINT_INDEX,
-                Alliance.get().getAimX(), Alliance.get().getAimY());
+                FieldConstants.getAimX(), FieldConstants.getAimY());
         out.addData("Shooter", "%s  %.0f / %.0f", shooter.getState(),
                 shooter.getVelocity(), shooter.getTargetVelocity());
-        out.addData("Shot Distance", "%.1f in", aim.getShotDistance());
+        out.addData("Shot Distance", "%.2f in", shooter.getDistance());
+        out.addData("Hood", "%.3f", shooter.getHoodPosition());
         out.addData("loop_ms", "%.1f", loopMs);
         out.update();
     }
@@ -216,13 +220,29 @@ public class TeleOpSolo093 extends CommandOpModeEx {
         }
     }
 
+
+    private static double computeAimHeading(Pose robot) {
+        double turretOffset = Math.toRadians(TURRET_FIXED_DEG);
+        double trim = Math.toRadians(AutoAimConfig.YAW_TRIM_DEG);
+        double heading = robot.heading();
+        for (int i = 0; i < 3; i++) {
+            Pose pivot = pivotPose(new Pose(robot.x(), robot.y(), heading));
+            double fieldAngle = FieldConstants.aimHeadingTo(pivot) + trim;
+            heading = fieldAngle - turretOffset;
+        }
+        return Angle.normalizeSigned(heading);
+    }
+
+    private static Pose pivotPose(Pose robot) {
+        return TurretAimCalculator.pivotPose(robot,
+                AutoAimConfig.PIVOT_OFFSET_FORWARD_IN, AutoAimConfig.PIVOT_OFFSET_LEFT_IN);
+    }
+
     private static Pose startPose() {
-        Pose red = new Pose(START_X, START_Y, Math.toRadians(START_HEADING_DEG));
-        return Alliance.get().fromRed(red);
+        return new Pose(START_X, START_Y, Math.toRadians(START_HEADING_DEG));
     }
 
     private static Pose resetPose() {
-        Pose red = new Pose(RESET_X, RESET_Y, Math.toRadians(RESET_HEADING_DEG));
-        return Alliance.get().fromRed(red);
+        return new Pose(RESET_X, RESET_Y, Math.toRadians(RESET_HEADING_DEG));
     }
 }

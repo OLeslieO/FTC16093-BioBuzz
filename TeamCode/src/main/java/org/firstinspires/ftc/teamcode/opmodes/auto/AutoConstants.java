@@ -5,7 +5,74 @@ import com.pedropathing.api.PoseFactory;
 import com.pedropathing.math.Pose;
 
 @Configurable
-public class AutoConstants {
+public final class AutoConstants {
+    // 公共动作时间（毫秒）
+    public static double SPIN_UP_MS = 1500;
+    public static double GATE_TO_FEED_DELAY_MS = 200; // 与 TeleOp Solo 一致，先开门再送球
+    // *_GATE_MS 表示实际送球时长，不含开门等待。
+    public static double PRELOAD_GATE_MS = 700;
+    public static double START_TO_LOAD_TIMEOUT_MS = 1900;
+    public static double LOAD_BOT_MS = 600;
+    public static double SHOOT_TOP_TO_FLOWER_TOP_TIMEOUT_MS = 3800;
+    public static double SHOOT_TOP_TO_FLOWER_TOP_TIMEOUT_MS_FALCON = 1700;
+
+    public static double FLOWER_TOP_WAIT_MS = 700;
+    public static double PREP_MID_TO_FLOWER_MID_TIMEOUT_MS = 1000;
+    public static double FLOWER_DOWN_MS = 600;
+    public static double FLOWER_MID_MS = 600;
+    public static double SETTLE_MS = 1000;
+    public static double SHOOT_GATE_MS = 700;
+
+    // 仅起点到装填区的最大速度比例，1.0 为全速。
+    public static double START_TO_LOAD_SPEED_SCALE = 0.8;
+
+    // 装填区到上方射球点的行程比例（0～1），数值越小，铲子越早放下。
+    public static double LOAD_TO_TOP_FLOWER_DOWN_PROGRESS = 0.70;
+
+    // 点位格式为 (x 英寸, y 英寸, 航向角度)。CTRL 为贝塞尔控制点，只使用 x 和 y。
+    // 2tip 和 3tip 共用起点、装填、上排和中排点位。
+    public static FieldPoint START = new FieldPoint(33.39, 8.46, 180);
+    public static FieldPoint LOAD = new FieldPoint(7.06, 7.64, 180);
+    public static FieldPoint CTRL_LOAD_TO_TOP_1 = new FieldPoint(22.4636, 19.5724, 0);
+    public static FieldPoint CTRL_LOAD_TO_TOP_2 = new FieldPoint(27.12, 119, 0);
+    public static FieldPoint SHOOT_TOP = new FieldPoint(34.21, 123.19, 90);
+    public static FieldPoint CTRL_TOP_TO_FLOWER = new FieldPoint(42.3411, 111.5086, 0);
+    public static FieldPoint FLOWER_TOP = new FieldPoint(47.95, 126, 90);
+    public static FieldPoint CTRL_FLOWER_TO_TOP = new FieldPoint(41.9457, 111.0796, 0);
+    public static FieldPoint SHOOT_TOP_AFTER_FLOWER = new FieldPoint(34.7106, 122.9085, 90);
+    public static FieldPoint CTRL_TOP_TO_PREP_MID = new FieldPoint(35.063, 122.5627, 0);
+    public static FieldPoint PREP_MID = new FieldPoint(24.88, 46.85, 180);
+    public static FieldPoint FLOWER_MID = new FieldPoint(16.3, 46.85, 180);
+    public static FieldPoint CTRL_MID_TO_TOP = new FieldPoint(36.5752, 112.6005, 0);
+    public static FieldPoint SHOOT_TOP_AFTER_MID = new FieldPoint(34.5367, 122.7673, 90);
+
+    // 2tip 从上方射球点侧停
+    public static FieldPoint TWO_CTRL_TOP_TO_PARK = new FieldPoint(20.2475, 105.3698, 0);
+    public static FieldPoint TWO_PARK_SIDE = new FieldPoint(15.08, 96.8, 0);
+
+    // 3tip：公共路径 → partner 吸球 → 下方射球 → 中排翻花 → 下方射球 → 停车
+    public static double PARTNER_MS = 600;
+
+    public static FieldPoint THREE_CTRL_LOAD_TO_TOP_1 = new FieldPoint(40.31, 19.5724, 0);
+
+    public static FieldPoint THREE_CTRL_TOP_TO_PARTNER_1 = new FieldPoint(36.31, 66.67, 0);
+    public static FieldPoint THREE_CTRL_TOP_TO_PARTNER_2 = new FieldPoint(14.47, 59.71, 0);
+    public static FieldPoint THREE_PARTNER = new FieldPoint(7.95, 84.06, 90);
+    public static FieldPoint THREE_SHOOT_BOT = new FieldPoint(40.0, 8.94, 90);
+    public static FieldPoint THREE_CTRL_BOT_TO_PREP_MID = new FieldPoint(31.47, 24.3577, 0);
+    public static FieldPoint THREE_SHOOT_BOT_AFTER_MID = new FieldPoint(40.0, 8.94, 90);
+    public static FieldPoint THREE_PRE_PARK = new FieldPoint(7.95, 84.06, 90);
+    public static FieldPoint THREE_PRE_PARK_28770 = new FieldPoint(7.95, 86.06, 90);
+
+    public static FieldPoint THREE_PARK = new FieldPoint(8.6, 91.8833, 90);
+
+    // 3tip vision：下方未看到目标标签，跨场到上方射球，再去中排翻花。
+    public static FieldPoint THREE_PREP_CROSS = new FieldPoint(58.7738, 21.3086, 90);
+    public static FieldPoint THREE_AFTER_CROSS = new FieldPoint(58.1364, 115.7299, 90);
+    public static FieldPoint THREE_CTRL_BOT_TO_PRE_PARK = new FieldPoint(10.7283, 45.4519, 0);
+    public static FieldPoint THREE_CROSS_PARK = new FieldPoint(9.0187, 91.9076, 90);
+
+    private static final PoseFactory POSE = PoseFactory.degrees();
 
     public static class FieldPoint {
         public double x;
@@ -19,106 +86,9 @@ public class AutoConstants {
         }
 
         public Pose pose() {
-            return pose(h);
-        }
-
-        public Pose pose(double headingDeg) {
-            return POSE.of(x, y, headingDeg);
+            return POSE.of(x, y, h);
         }
     }
-
-    private static final PoseFactory POSE = PoseFactory.degrees();
-
-    // ================= 起点 =================
-
-    /** 起点（下方）。 */
-    public static FieldPoint START_BOT_VER = new FieldPoint(55.6255, 6.6967, 90);
-    public static FieldPoint START_BOT_STRAFE = new FieldPoint(54.13,6.65,180);
-
-    // ================= 中间一排 =================
-
-    /** startToPrepmid 终点：中间一排吸球准备点。 */
-    public static FieldPoint PREP_MID = new FieldPoint(21.46, 46.73, 180);
-    /** prepmidToFlowermid 终点：中间一排吸球终点。 */
-    public static FieldPoint FLOWER_MID = new FieldPoint(15.4, 47.09, 180);
-    public static FieldPoint FLOWER_MID_SHAKE = new FieldPoint(16.3, 47.09, 180);
-
-    /** flowermidToPrepmid 终点：吸完退回的准备点。 */
-    public static FieldPoint PREP_MID_2 = new FieldPoint(20.35, 46.26, 180);
-
-    // ================= 射球点 =================
-
-    /** prepmidToShoottop 终点：上方射球点。 */
-    public static FieldPoint SHOOT_TOP = new FieldPoint(51.73, 117.43, 30);
-    /** prepmidToShoottop 控制点。 */
-    public static FieldPoint CTRL_PREP_MID_TO_SHOOT_TOP = new FieldPoint(25.8934, 115.0229, 0);
-    /** loadbotToShoottop 终点：第二次上方射球点。 */
-    public static FieldPoint SHOOT_TOP_2 = new FieldPoint(53.46, 122.486, -90);
-
-    // ================= 上方一排 ===============
-
-    /** shoottopToPreptop 终点：上方吸球准备点。 */
-    public static FieldPoint PREP_TOP = new FieldPoint(52.95,122.2, 90);
-    /** preptopToFlowertop 终点：上方吸球终点。 */
-    public static FieldPoint FLOWER_TOP = new FieldPoint(47.19, 124.8, 90);
-    public static FieldPoint FLOWER_TOP_SHAKE = new FieldPoint(47.19, 124.2, 90);
-
-    // ================= 下方装填区 =================
-    public static FieldPoint CTRL_FLOWERTOP_PREPBOT_1 = new FieldPoint(23.3503, 126.6348, 0);
-    public static FieldPoint CTRL_FLOWERTOP_PREPBOT_2 = new FieldPoint(33.8294, 26.9064, 0);
-    /** flowertopToPrepbot 分段朝向：前多少比例保持 90°，之后再转向 -90°。 */
-    public static double FLOWERTOP_PREPBOT_HOLD_T = 0.15;
-
-    public static FieldPoint CTRL_LOAD_SHOOT = new FieldPoint(33.91, 28.18, 0);
-
-
-
-
-    /** flowertopToPrepbot 终点：装填区准备点。 */
-    public static FieldPoint PREP_BOT = new FieldPoint(9.88, 20.14, 270);
-    /** prepbotToLoadbot 终点：装填区。 */
-    public static FieldPoint LOAD_BOT = new FieldPoint(9.88, 8.0, -270);
-
-    // ================= 下方装填区 2（Full2TipV666） =================
-
-    /** startToPrepbot2 终点：装填区 2 准备点。 */
-    public static FieldPoint PREP_BOT_2 = new FieldPoint(22.428, 7, 180);
-    /** prepbot2ToLoadbot2 终点：装填区 2。 */
-    public static FieldPoint LOAD_BOT_2 = new FieldPoint(11.02, 7, 180);
-
-    // ================= Full2TipV666 专用点 =================
-
-    /** shoottop2ToFlowertop 终点：上方一排吸球终点（V666）。 */
-    public static FieldPoint FLOWER_TOP_V666 = new FieldPoint(46.6466, 131.5903, 90);
-    /** shoottop2ToPrepmid 终点：中间一排吸球准备点（V666）。 */
-    public static FieldPoint PREP_MID_V666 = new FieldPoint(16.5984, 46.7024, 180);
-    /** prepmidToFlowermid 终点：中间一排吸球终点（V666）。 */
-    public static FieldPoint FLOWER_MID_V666 = new FieldPoint(10.7749, 46.7181, 180);
-    /** shoottop2ToPark 终点（V666）。 */
-    public static FieldPoint PARK_V666 = new FieldPoint(12.28, 99, 180);
-
-    // ================= Full2TipV666 控制点 =================
-
-    /** loadbot2ToShoottop2 控制点。 */
-    public static FieldPoint CTRL_LOAD_BOT_2_TO_SHOOT_TOP_2 = new FieldPoint(34.0299, 121.7004, 0);
-    /** shoottop2ToPrepmid 控制点。 */
-    public static FieldPoint CTRL_SHOOT_TOP_2_TO_PREP_MID = new FieldPoint(33.6595, 121.7533, 0);
-    /** flowermidToShoottop2 控制点。 */
-    public static FieldPoint CTRL_FLOWER_MID_TO_SHOOT_TOP_2 = new FieldPoint(34.0384, 121.3177, 0);
-
-    // ================= TopPreloadPark =================
-
-    /** TopPreloadPark 起点（上方）。 */
-    public static FieldPoint START_TOP = new FieldPoint(66.26, 131.69, -90);
-    /** shoottoppreloadToPark 终点。 */
-    public static FieldPoint PARK_TOP_PRELOAD = new FieldPoint(12.36, 118.7, 180);
-    /** shoottoppreloadToPark 控制点。 */
-    public static FieldPoint CTRL_START_TOP_TO_PARK = new FieldPoint(57.0962, 118.0968, 0);
-
-    // ================= 停车点 =================
-
-    /** shoottopToPark 终点。 */
-    public static FieldPoint PARK = new FieldPoint(12.48, 115.94, 180);
 
     private AutoConstants() {
     }

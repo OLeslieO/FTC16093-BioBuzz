@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.opmodes;
 import static com.pedropathing.ivy.commands.Commands.instant;
 import static com.pedropathing.ivy.commands.Commands.waitMs;
 import static com.pedropathing.ivy.groups.Groups.sequential;
+import static org.firstinspires.ftc.teamcode.opmodes.auto.AutoConstants.GATE_TO_FEED_DELAY_MS;
 
 import com.bylazar.telemetry.JoinedTelemetry;
 import com.bylazar.telemetry.PanelsTelemetry;
@@ -79,7 +80,7 @@ public abstract class AutoCommandBase extends CommandOpModeEx {
         aim = new AutoAimSubsystem(hardwareMap, out, follower::pose, follower::velocity, true);
         shooter.setDistanceSupplier(() -> aim.isEnabled() && aim.getShotDistance() > 0
                 ? aim.getShotDistance()
-                : Alliance.get().distanceToAim(follower.pose()));
+                : FieldConstants.distanceToAim(follower.pose()));
 
         onInit();
     }
@@ -169,15 +170,9 @@ public abstract class AutoCommandBase extends CommandOpModeEx {
             transfer.setState(TransferSubsystem.State.STOP);
         });
     }
-    protected Command startTransfer() {
-        return instant(() -> {
-            transfer.setState(TransferSubsystem.State.SHOOT);
-        });
-    }
-    protected  Command intake(){
-        return  instant(()->{
-            transfer.setState(TransferSubsystem.State.INTAKE);
-        });
+
+    protected Command intake() {
+        return instant(() -> transfer.setState(TransferSubsystem.State.INTAKE));
     }
 
     protected Command flowerDown() {
@@ -188,14 +183,19 @@ public abstract class AutoCommandBase extends CommandOpModeEx {
         return instant(intake::retract);
     }
 
-    protected Command shoot(double ms) {
+    protected Command shoot(double feedMs) {
         return sequential(
-                instant(gate::shoot),
-                startTransfer(),
-                waitMs(ms),
-                instant(gate::stop),
-                stopTransfer()
-
+                instant(() -> {
+                    transfer.stop();
+                    gate.shoot();
+                }),
+                waitMs(GATE_TO_FEED_DELAY_MS),
+                intake(),
+                waitMs(feedMs),
+                instant(() -> {
+                    gate.stop();
+                    transfer.stop();
+                })
         );
     }
 

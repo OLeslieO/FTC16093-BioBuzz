@@ -128,7 +128,6 @@ public final class TurretAimCalculator {
         if (distanceSq < 1e-6) {
             return 0.0;
         }
-        // d/dt atan2(dy, dx)，其中 d(dx)/dt = -vx，d(dy)/dt = -vy
         return (dy * vx - dx * vy) / distanceSq;
     }
 
