@@ -36,30 +36,39 @@ public class ShooterSubsystem extends SubsystemBase {
     public static double STOP_VEL = 0.0;
 
     public static boolean USE_DISTANCE_TABLE = true;
-    // 静止标定，瞄准点 (57.7, 53.0)。同一列为距离 (in)、飞轮速度 (ticks/s) 和 Hood 舵机位置。
-    // 重测区间优先使用新数据，约 42 in 的两组相同参数合并为一个点。超出范围时取端点。
+    // 默认对实测速度和 Hood 位置做分段线性插值。旧版拟合曲线仅覆盖至 68.69 in。
+    public static boolean USE_FITTED_CURVES = false;
+
+    // 新飞轮静止标定，23 个实测点按到瞄准点 (58, 54) 的距离 (in) 升序排列。
+    // 飞轮速度 (ticks/s) 和 Hood 位置按相同下标对应，两种模式超出范围均取端点。
     public static double[] SHOT_DIST_IN = {
-            23.00, 25.00, 27.06, 29.00, 30.77, 36.07, 41.98,
-            46.38, 48.00, 50.00, 52.80, 55.00, 60.21, 66.62
+            23.25, 26.56, 29.19, 32.36, 33.41, 35.00, 37.06,
+            38.59, 40.38, 43.54, 43.75, 45.23, 47.00,
+            49.24, 55.00, 57.43, 60.71, 63.33, 64.69, 68.69,
+            76.74, 82.94, 88.36,
     };
     public static double[] SHOT_VEL = {
-             1570,  1570,  1590,  1610,  1600,  1620,  1640,
-             1650,  1670,  1680,  1700,  1720,  1740,  1760
+             1530,  1550,  1560,  1570,  1565,  1580,  1590,
+             1580,  1610,  1600,  1610,  1630,  1600,
+             1610,  1650,  1695,  1710,  1725,  1730,  1750,
+             1770,  1800,  1820,
     };
     public static double[] SHOT_HOOD = {
-             0.71,  0.66,  0.60,  0.55,  0.51,  0.46,  0.44,
-             0.40,  0.34,  0.32,  0.29,  0.26,  0.24,  0.21
+             0.64,  0.62,  0.59,  0.54,  0.50,  0.52,  0.50,
+             0.47,  0.47,  0.40,  0.39,  0.34,  0.36,
+             0.37,  0.31,  0.28,  0.26,  0.23,  0.21,  0.19,
+             0.18,  0.16,  0.14,
     };
     public static double MIN_SHOT_VEL = 1000.0;
-    public static double MAX_SHOT_VEL = 1760.0;
+    public static double MAX_SHOT_VEL = 1870.0;
 
     // PIDF controller
     public static boolean USE_PID = true;
-    public static double VELOCITY_P = 0.0071;
+    public static double VELOCITY_P = 0.0078;
     public static double VELOCITY_I = 0;
     public static double VELOCITY_D = 0;
     public static boolean USE_F = true;
-    public static double VELOCITY_F = 0.0004;
+    public static double VELOCITY_F = 0.00038;
 
     public static double RESET_THRESHOLD = 100;
     public static double READY_TOLERANCE = 60;
@@ -137,13 +146,60 @@ public class ShooterSubsystem extends SubsystemBase {
         return lastDistance;
     }
 
+    // 保留旧版 23 点拟合系数，与当前分段线性插值表独立。
+    // Hood 使用 SciPy make_smoothing_spline(lam=10.5)，每行存放区间左端点及局部三次多项式系数。
+    // t = 距离 - 左端点，Hood = c0 + c1*t + c2*t² + c3*t³。
+    private static final double[][] HOOD_SPLINE = {
+            {23.25,  0.644291441709, -0.008207950564, -0.000000000000, -0.000068118122},
+            {26.56,  0.614652842682, -0.010446877445, -0.000676412955,  0.000016757391},
+            {29.19,  0.582803715415, -0.013657082004, -0.000544197143,  0.000130984130},
+            {32.36,  0.538214683958, -0.013158552617,  0.000701461934,  0.000159322480},
+            {33.41,  0.525356001178, -0.011158523454,  0.001203327746, -0.000243153729},
+            {35.00,  0.509678681821, -0.009176092052,  0.000043484457, -0.000079323282},
+            {37.06,  0.490267033301, -0.010006784927, -0.000446733425,  0.000075168253},
+            {38.59,  0.474180114973, -0.010845905119, -0.000101711144,  0.000008817222},
+            {40.38,  0.454490621888, -0.011125277237, -0.000054362664,  0.000254997827},
+            {43.54,  0.426838229898, -0.003829930384,  0.002363016732, -0.000171005823},
+            {43.75,  0.426136569871, -0.002860087427,  0.002255283063, -0.000744602170},
+            {44.29,  0.425132515165, -0.001075759696,  0.001049027548, -0.000349880188},
+            {46.59,  0.423950631345, -0.001802831561, -0.001365145750, -0.000095128305},
+            {47.22,  0.422249234566, -0.003636184479, -0.001544938247,  0.000027899718},
+            {50.39,  0.396086345700, -0.012590008535, -0.001279611929,  0.000090021215},
+            {51.82,  0.375729195727, -0.015697445506, -0.000893420918,  0.000157811759},
+            {53.45,  0.348452072317, -0.017352127511, -0.000121721417,  0.000182382039},
+            {55.09,  0.320471678238, -0.016279769560,  0.000775598217,  0.000016164925},
+            {57.43,  0.286831002692, -0.012384431921,  0.000889075988, -0.000092263690},
+            {60.71,  0.252519341353, -0.009529922476, -0.000018798718,  0.000026476924},
+            {63.33,  0.227898082820, -0.009083183170,  0.000189309904,  0.000059840689},
+            {64.69,  0.216045627926, -0.008236216219,  0.000433459913, -0.000036121659},
+    };
+    private static final double FIT_MAX_DIST_IN = 68.69;
+
+    private static double fittedDistance(double distance) {
+        return Range.clip(distance, HOOD_SPLINE[0][0], FIT_MAX_DIST_IN);
+    }
+
     public static double velocityForDistance(double distance) {
-        double v = TurretAimCalculator.interpolate(SHOT_DIST_IN, SHOT_VEL, distance, ACCELERATE_VEL);
+        if (!Double.isFinite(distance)) return ACCELERATE_VEL;
+        double v = USE_FITTED_CURVES
+                ? 1407.4221277820 + 4.9477842366 * fittedDistance(distance)
+                : TurretAimCalculator.interpolate(SHOT_DIST_IN, SHOT_VEL, distance, ACCELERATE_VEL);
         return Range.clip(v, MIN_SHOT_VEL, MAX_SHOT_VEL);
     }
 
     public static double hoodForDistance(double distance) {
-        return TurretAimCalculator.interpolate(SHOT_DIST_IN, SHOT_HOOD, distance, HOOD_POSITION);
+        if (!Double.isFinite(distance)) return HOOD_POSITION;
+        if (!USE_FITTED_CURVES) {
+            return TurretAimCalculator.interpolate(SHOT_DIST_IN, SHOT_HOOD, distance, HOOD_POSITION);
+        }
+        double d = fittedDistance(distance);
+        int i = 0;
+        while (i + 1 < HOOD_SPLINE.length && d >= HOOD_SPLINE[i + 1][0]) {
+            i++;
+        }
+        double[] c = HOOD_SPLINE[i];
+        double t = d - c[0];
+        return ((c[4] * t + c[3]) * t + c[2]) * t + c[1];
     }
 
     public double getTargetVelocity() {
@@ -162,10 +218,12 @@ public class ShooterSubsystem extends SubsystemBase {
     }
 
     private double readShotDistance() {
-        if (state != State.ACCELERATE || !USE_DISTANCE_TABLE || distanceSupplier == null
-                || SHOT_DIST_IN == null || SHOT_VEL == null || SHOT_HOOD == null
+        if (state != State.ACCELERATE || !USE_DISTANCE_TABLE || distanceSupplier == null) {
+            return Double.NaN;
+        }
+        if (!USE_FITTED_CURVES && (SHOT_DIST_IN == null || SHOT_VEL == null || SHOT_HOOD == null
                 || SHOT_DIST_IN.length == 0 || SHOT_DIST_IN.length != SHOT_VEL.length
-                || SHOT_DIST_IN.length != SHOT_HOOD.length) {
+                || SHOT_DIST_IN.length != SHOT_HOOD.length)) {
             return Double.NaN;
         }
         double d = distanceSupplier.getAsDouble();

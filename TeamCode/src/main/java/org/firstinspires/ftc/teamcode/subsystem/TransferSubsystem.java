@@ -26,7 +26,7 @@ public class TransferSubsystem extends SubsystemBase {
     public static double OUTAKE_INTAKE_POW = -0.9;
     public static double OUTAKE_PRE_SHOOTER_POW = 0;
 
-    public static double SHOOT_INTAKE_POW = 0.95;
+    public static double SHOOT_INTAKE_POW = 0;
     public static double SHOOT_PRE_SHOOTER_POW = 1;
 
     private final DcMotorEx intake;

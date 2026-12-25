@@ -38,3 +38,4 @@ google-services.json
 *.hprof
 /doc
 VISION.zh-CN.md
+/tools

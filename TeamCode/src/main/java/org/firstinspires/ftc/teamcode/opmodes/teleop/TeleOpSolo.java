@@ -185,7 +185,9 @@ public class TeleOpSolo extends CommandOpModeEx {
 
         if (gamepad1.left_bumper) {
             transfer.setState(TransferSubsystem.State.OUTAKE);
-        } else if (feed || (gamepad1.right_bumper && !shootHeld)) {
+        } else if (feed) {
+            transfer.setState(TransferSubsystem.State.SHOOT);
+        } else if (gamepad1.right_bumper && !shootHeld) {
             transfer.setState(TransferSubsystem.State.INTAKE);
         } else {
             transfer.stop();
